@@ -1252,14 +1252,14 @@ files = [
 
 [[package]]
 name = "oldaplib"
-version = "1.2.6"
+version = "1.2.7"
 description = "Open Media Access Server Library (Linked Open Data middleware/RESTApi)"
 optional = false
 python-versions = "<4.0,>=3.12"
 groups = ["main"]
 files = [
-    {file = "oldaplib-1.2.6-py3-none-any.whl", hash = "sha256:80aa4dea69fa3a5a971378fa6e6711cfcf866ed8fa67ca8822065f72a0556554"},
-    {file = "oldaplib-1.2.6.tar.gz", hash = "sha256:01953e344eb437acffb7e637e46f68775e112f9ebec470fa851dac638de78893"},
+    {file = "oldaplib-1.2.7-py3-none-any.whl", hash = "sha256:a574099793dff96ef9a3e7e073e1fc4ae294245cb94e9b618a4692a528b16607"},
+    {file = "oldaplib-1.2.7.tar.gz", hash = "sha256:2cf4c2807920edea2ebde4b0d8cd3ef2265a664442d2669d1a280d6026ab571e"},
 ]
 
 [package.dependencies]
@@ -2514,4 +2514,4 @@ ruamel = ["ruamel.yaml"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "86dc378e616e9e7db0a990f62668c9b25c0ba23984ecdeabf3b47cfc6e3c573e"
+content-hash = "b6a56c45e90fe6c3aa48265f58a2211f16e15068f06280d7fd27a7361dc22171"

@@ -1,8 +1,20 @@
+### Update 2026-11-29 15:18
+- Decisions: Release the archive-return API as 1.2.8 with published oldaplib 1.2.7.
+- Implementation: Updated runtime and OpenAPI versions and locked the verified PyPI distributions. Third-party pins stay at the previous accepted versions.
+- Open: Build, accept and publish both Docker architectures for production.
+- Risks/Assumptions: 99 focused tests and 28 subtests passed with one optional integration skip. The isolated archive-return Jena/Redis HTTP fixture passed all 25 checks.
+
 ### Update 2026-11-29 12:36
 - Decisions: Allow explicit selection of the sibling editable library for local feature acceptance.
 - Implementation: The local updater fingerprints the library checkout and verifies the candidate's installation mode.
 - Open: None. The running local API advertises return-to-staging support and the updater reports the editable environment as current.
 - Risks/Assumptions: This selection applies only to the local development stack.
+
+### Update 2026-11-29 12:29
+- Decisions: Delegate reviewed media returns to the authenticated oldaplib transaction. Advertise support on explicit capabilities opt-in to preserve the frozen v1 response.
+- Implementation: Added preview, idempotent apply and private draft routes, OpenAPI, HTTP tests and an owned Jena/Redis acceptance run covering publication, references, annotation blockers, destination grants, stale review, restored private access, asset identity and staging deletion. Recataloguing restores unchanged OCR and linked Dating from private snapshots while accepting explicit edits.
+- Open: Release the matching library and API together before enabling the interface.
+- Risks/Assumptions: Acceptance uses synthetic users and media metadata. No production dataset or media storage was touched.
 
 ### Update 2026-11-27 14:08
 - Decisions: Complete the requested Git release and local AMD64/ARM64 builds. The authorized tag correction aligns v1.2.7 with both image revision labels.

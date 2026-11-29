@@ -64,6 +64,42 @@ keeps its legacy 401 `{message}`. See `archive_structure_v1.schema.json` and
 `API-def/oldap-api.yaml`. After an uncertain result, inspect the original receipt
 and retain the original operation ID/body; do not blindly create another command.
 
+## Return a catalogued medium to staging
+
+The authenticated routes under `/archive/{project}/return-to-staging` delegate
+to `oldaplib.src.archive_return.ArchiveReturn`. To discover support, add
+`?includeReturnToStaging=true` to the structure capabilities request.
+`supportsReturnToStaging` is true when the archive policy is enabled and the
+matching library is installed. Older API versions omit this field.
+
+1. POST `preview` with `{mediaIri}`. The review includes a revision, writable
+   destination folders, and the working-folder references and catalogue placements
+   that will be removed. Other visible dependencies identify the resource and
+   property. A protected dependency sets only `hasHiddenBlockers`. A return
+   requires DELETE on the medium, permission to edit each affected link and
+   write access to the selected destination.
+2. POST `apply` with `{mediaIri,targetFolderIri,revision}` and a UUID
+   `Idempotency-Key`. The library checks the review against current state,
+   changes the existing medium to a private staging resource, retains the file
+   identity and saves its descriptive catalogue fields. An ordinary return
+   performs no file deletion. A stale review requires a fresh preview. Retry an
+   uncertain apply with its exact original key and body.
+3. At the start of recataloguing, POST `draft` with `{mediaIri}`.
+   `properties` contains the saved fields in instance-read format. An ordinary
+   new staging medium returns an empty object in this field. When transforming a
+   returned medium back to its catalogue class, set each unchanged descriptive
+   property's value to `{"useReturnedValue":true}`. OLDAP restores its original
+   value from the private snapshot, including linked dates and extraction
+   metadata. Send normal values for edited fields. Staging deletion
+   uses the existing deletion workflow.
+
+All three routes return `Cache-Control: no-store` and accept JSON objects up to
+8192 bytes. The complete request and response shapes are in
+`API-def/oldap-api.yaml`. To exercise the complete cycle against new, disposable
+Jena and Redis instances, run `tools/migration/probe_api_jena.py` with
+`--archive-return-only --java JAVA --jar FUSEKI_SERVER_JAR --output NEW_DIRECTORY`.
+Use an environment containing the matching oldaplib implementation.
+
 ## Verification and operational limits
 
 Focused Flask tests validate the frozen response schemas, authorization, cache

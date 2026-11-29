@@ -1,6 +1,7 @@
 """Additive v1 archive adoption, capabilities, mixed inventory, moves and receipts."""
 
 from functools import wraps
+from importlib.util import find_spec
 from uuid import uuid4
 from flask import Blueprint, jsonify, request, current_app
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -108,7 +109,7 @@ def capabilities(project):
         AdminPermission.ADMIN_OLDAP in system
         or AdminPermission.ADMIN_CREATE in permissions
     )
-    return {
+    result = {
         "enabled": policy.enabled,
         "canManageStructure": bool(can_manage),
         "canCreateUnits": bool(can_create),
@@ -116,6 +117,12 @@ def capabilities(project):
         "maxMutations": 500,
         "maxRequestBytes": MAX_REQUEST_BYTES,
     }
+    # Preserve the frozen v1 shape for callers that did not request extensions.
+    if request.args.get("includeReturnToStaging") == "true":
+        result["supportsReturnToStaging"] = bool(
+            policy.enabled and find_spec("oldaplib.src.archive_return") is not None
+        )
+    return result
 
 
 # Match the generic data routes' project converter so these literal suffixes
@@ -173,9 +180,9 @@ def folder_inventory(project):
     )
 
 
-def _review_body():
-    """Bound and read JSON for all three reviewed-adoption operations."""
-    request.max_content_length = MAX_REQUEST_BYTES
+def _review_body(max_bytes=MAX_REQUEST_BYTES):
+    """Read a size-bounded JSON object for a reviewed archive operation."""
+    request.max_content_length = max_bytes
     if not request.is_json or not isinstance(
         body := request.get_json(silent=True), dict
     ):
@@ -238,3 +245,39 @@ def content_placement_status(project):
     from oldap_api.archive_placement import placement_status
     request.max_content_length = MAX_REQUEST_BYTES
     return placement_status(authenticated_connection(), project, request.get_json(silent=True))
+
+
+def _archive_return(project):
+    """Use the authenticated caller for domain reads, reviews, and commits."""
+    from oldaplib.src.archive_return import ArchiveReturn
+
+    return ArchiveReturn(authenticated_connection(), project)
+
+
+@archive_structure_bp.post("/archive/<project>/return-to-staging/preview")
+@require_auth
+@domain_response
+def archive_return_preview(project):
+    """Review current dependencies, removable placements and writable destinations."""
+    body = _review_body(8192)
+    return _archive_return(project).preview(body)
+
+
+@archive_structure_bp.post("/archive/<project>/return-to-staging/apply")
+@require_auth
+@domain_response
+def archive_return_apply(project):
+    """Commit the reviewed return or replay the same caller's durable receipt."""
+    body = _review_body(8192)
+    return _archive_return(project).apply(
+        body, operation_id=request.headers.get("Idempotency-Key")
+    )
+
+
+@archive_structure_bp.post("/archive/<project>/return-to-staging/draft")
+@require_auth
+@domain_response
+def archive_return_draft(project):
+    """Read preserved catalogue fields when editing a visible working media object."""
+    body = _review_body(8192)
+    return _archive_return(project).draft(body)

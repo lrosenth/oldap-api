@@ -78,7 +78,7 @@ server.serve_forever()
             process.stdout.close()
 
 
-def run(java, jar, output, *, fasnacht_only=False, fasnacht_export=None, profile_parts=False, cache_only=False, browser_preview=False, media_root=None, asset_service_root=None, fulltext_preview=False, java_heap_mb=512):
+def run(java, jar, output, *, fasnacht_only=False, fasnacht_export=None, profile_parts=False, cache_only=False, archive_return_only=False, browser_preview=False, media_root=None, asset_service_root=None, fulltext_preview=False, java_heap_mb=512):
     """Run disposable API acceptance with an explicit server heap ceiling.
 
     Args:
@@ -176,13 +176,13 @@ oldap:admin {
             port = int(process.stdout.readline())
             settings['OLDAP_JENA_URL'] = f'http://127.0.0.1:{port}/tx'
             with ExitStack() as stack:
-                if cache_only or browser_preview:
+                if cache_only or archive_return_only or browser_preview:
                     from check_archive_writes import owned_writer_store
                     _, writer_url = stack.enter_context(owned_writer_store(output, name='cache-redis'))
                     settings['OLDAP_REDIS_URL'] = writer_url.replace('?db=1', '?db=0')
                     settings['OLDAP_STAGING_LOCK_REDIS_URL'] = writer_url
                 stack.enter_context(patch.dict(os.environ, settings, clear=True))
-                if not (cache_only or browser_preview):
+                if not (cache_only or archive_return_only or browser_preview):
                     for method in ('__init__', 'get', 'set', 'delete'):
                         stack.enter_context(patch.object(CacheSingletonRedis, method, return_value=None))
                 from oldap_api import create_app
@@ -201,6 +201,11 @@ oldap:admin {
                 client.headers['Authorization'] = 'Bearer ' + login['accessToken']
                 check('Refresh cookie reloads user permissions through Jena', call('POST', '/admin/auth/refresh').status_code == 200)
                 check('Existing credential login issues a token accepted by the Jena service', call('GET', '/admin/project/demo').status_code == 200)
+                if archive_return_only:
+                    from check_archive_return import check_archive_return
+                    check_archive_return(call, check, create_connection, output)
+                    (output / 'results.json').write_text(json.dumps({'status': 'passed', 'checks': checks}, indent=2) + '\n')
+                    return
                 if cache_only:
                     from check_cache_reads import check_cache_reads
                     check_cache_reads(call, check, create_connection, output, base)
@@ -349,6 +354,7 @@ if __name__ == '__main__':
     parser.add_argument('--fasnacht-only', action='store_true', help='Run complete Fasnacht model/parts acceptance on the owned target')
     parser.add_argument('--fasnacht-export', type=Path, help='Private legacy export for --fasnacht-only instance rehearsal')
     parser.add_argument('--profile-parts', action='store_true', help='Diagnostic query controls after real-export rehearsal')
+    parser.add_argument('--archive-return-only', action='store_true', help='Check archive return on synthetic media with owned Jena and Redis')
     parser.add_argument('--cache-only', action='store_true', help='Check search/detail authorization with isolated real Redis')
     parser.add_argument('--browser-preview', action='store_true', help='Keep real-export target with owned Redis alive for browser acceptance')
     parser.add_argument('--media-root', type=Path, help='Copy one real image into owned SIPI for --browser-preview')
@@ -363,10 +369,12 @@ if __name__ == '__main__':
         parser.error('--media-root requires --browser-preview')
     if args.browser_preview and (not args.fasnacht_export or args.cache_only):
         parser.error('--browser-preview requires --fasnacht-export and excludes --cache-only')
+    if args.archive_return_only and (args.cache_only or args.fasnacht_only or args.browser_preview):
+        parser.error('--archive-return-only is a separate focused fixture')
     if args.cache_only and (args.fasnacht_only or args.fasnacht_export or args.profile_parts):
         parser.error('--cache-only is a separate focused fixture')
     if args.profile_parts and not args.fasnacht_export:
         parser.error('--profile-parts requires --fasnacht-export')
     if args.fasnacht_export and not args.fasnacht_only:
         parser.error('--fasnacht-export requires --fasnacht-only')
-    run(args.java, args.jar, args.output.resolve(), fasnacht_only=args.fasnacht_only, fasnacht_export=args.fasnacht_export, profile_parts=args.profile_parts, cache_only=args.cache_only, browser_preview=args.browser_preview, media_root=args.media_root, asset_service_root=args.asset_service_root, fulltext_preview=args.fulltext_preview, java_heap_mb=args.java_heap_mb)
+    run(args.java, args.jar, args.output.resolve(), fasnacht_only=args.fasnacht_only, fasnacht_export=args.fasnacht_export, profile_parts=args.profile_parts, cache_only=args.cache_only, archive_return_only=args.archive_return_only, browser_preview=args.browser_preview, media_root=args.media_root, asset_service_root=args.asset_service_root, fulltext_preview=args.fulltext_preview, java_heap_mb=args.java_heap_mb)

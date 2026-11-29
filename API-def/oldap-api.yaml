@@ -5,7 +5,7 @@ jsonSchemaDialect: "https://spec.openapis.org/oas/3.1/dialect/base"
 info:
   title: OLDAP-API
   description: RESTful API for oldap
-  version: 1.2.7
+  version: 1.2.8
 servers:
 - url: http://127.0.0.1:5000
   description: local server...
@@ -5096,7 +5096,11 @@ paths:
         `additionalProperties` are inserted, optional role attachments are replaced,
         an optional shape-valid `linkFrom` relation is added after a fresh
         DATA_UPDATE check on its source resource, and OLDAP modification metadata
-        is updated. All mutations commit or roll back together.
+        is updated. When recataloguing a returned staging medium, use the exact
+        object `{"useReturnedValue":true}` as a property value to restore that
+        property from its saved catalogue metadata. This preserves rich values
+        such as linked dates and original extraction records. Explicit values
+        are validated normally. All mutations commit or roll back together.
       security:
         - AccessToken: [ ]
       parameters:
@@ -5140,6 +5144,17 @@ paths:
                   linkFrom:
                     resourceIri: "urn:uuid:00000000-0000-0000-0000-000000000003"
                     property: shared:hasMediaObject
+              recatalogueReturnedMedia:
+                summary: Edit the title and restore the saved date and extracted text.
+                value:
+                  expectedSourceClass: shared:StagingMediaObject
+                  preserveClass: shared:MediaObject
+                  targetClass: fasnacht:ArchiveMediaObject
+                  properties:
+                    schema:name: ["Revised title@en"]
+                    fasnacht:creationDating: {useReturnedValue: true}
+                    fasnacht:searchableText: {useReturnedValue: true}
+                    fasnacht:textExtraction: {useReturnedValue: true}
       responses:
         "200":
           description: "OK"
@@ -6474,6 +6489,10 @@ paths:
         schema:
           type: string
         description: Project short name.
+      - name: includeReturnToStaging
+        in: query
+        description: Include the optional return-to-staging capability in this response.
+        schema: {type: boolean, default: false}
       responses:
         '200':
           description: Successful operation.
@@ -7152,6 +7171,98 @@ paths:
           description: Request rejected; no partial publication is committed.
         '503':
           description: Request rejected; no partial publication is committed.
+
+  /archive/{project}/return-to-staging/preview:
+    post:
+      operationId: archiveReturnPreview
+      summary: archiveReturnPreview
+      description: Review current uses, removable links and writable working folders.
+      security: [{AccessToken: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArchiveReturnMedia'}
+      responses:
+        '200':
+          description: Authorized result. Responses use Cache-Control no-store.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArchiveReturnReview'}
+        '400': {$ref: '#/components/responses/ArchiveReturnError'}
+        '401': {description: Authentication required.}
+        '403': {$ref: '#/components/responses/ArchiveReturnError'}
+        '404': {$ref: '#/components/responses/ArchiveReturnError'}
+        '409': {$ref: '#/components/responses/ArchiveReturnError'}
+        '413': {$ref: '#/components/responses/ArchiveReturnError'}
+        '503': {$ref: '#/components/responses/ArchiveReturnError'}
+  /archive/{project}/return-to-staging/apply:
+    post:
+      operationId: archiveReturnApply
+      summary: archiveReturnApply
+      description: Recheck and atomically return a reviewed medium to a working folder. Repeat an uncertain request with the same body and key.
+      security: [{AccessToken: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArchiveReturnRequest'}
+      responses:
+        '200':
+          description: Authorized result. Responses use Cache-Control no-store.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArchiveReturnResult'}
+        '400': {$ref: '#/components/responses/ArchiveReturnError'}
+        '401': {description: Authentication required.}
+        '403': {$ref: '#/components/responses/ArchiveReturnError'}
+        '404': {$ref: '#/components/responses/ArchiveReturnError'}
+        '409': {$ref: '#/components/responses/ArchiveReturnError'}
+        '413': {$ref: '#/components/responses/ArchiveReturnError'}
+        '503': {$ref: '#/components/responses/ArchiveReturnError'}
+  /archive/{project}/return-to-staging/draft:
+    post:
+      operationId: archiveReturnDraft
+      summary: archiveReturnDraft
+      description: Read retained catalogue properties when cataloguing a staging medium again. New staging media return empty properties.
+      security: [{AccessToken: []}]
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArchiveReturnMedia'}
+      responses:
+        '200':
+          description: Authorized result. Responses use Cache-Control no-store.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArchiveReturnDraft'}
+        '400': {$ref: '#/components/responses/ArchiveReturnError'}
+        '401': {description: Authentication required.}
+        '403': {$ref: '#/components/responses/ArchiveReturnError'}
+        '404': {$ref: '#/components/responses/ArchiveReturnError'}
+        '409': {$ref: '#/components/responses/ArchiveReturnError'}
+        '413': {$ref: '#/components/responses/ArchiveReturnError'}
+        '503': {$ref: '#/components/responses/ArchiveReturnError'}
 
 components:
   parameters:
@@ -7837,6 +7948,87 @@ components:
       - nextCursor
       - warnings
       additionalProperties: false
+    ArchiveReturnMedia:
+      type: object
+      additionalProperties: false
+      required: [mediaIri]
+      properties:
+        mediaIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+    ArchiveReturnLink:
+      type: object
+      additionalProperties: false
+      required: [iri, label]
+      properties:
+        iri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+        label: {type: string}
+    ArchiveReturnReview:
+      type: object
+      additionalProperties: false
+      required: [mediaIri, revision, targetFolders, references, archivePlacements, blockers, hasHiddenBlockers]
+      properties:
+        mediaIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+        revision: {$ref: '#/components/schemas/ArchiveStructureRevision'}
+        targetFolders:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [iri, label]
+            properties:
+              iri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+              label: {type: string}
+              defaultRolePermission:
+                type: string
+                description: Grant restored to the destination workspace's default role.
+                enum: [DATA_UPDATE, DATA_DELETE, DATA_PERMISSIONS]
+        references:
+          type: array
+          description: Visible working-folder links removed by the return.
+          items: {$ref: '#/components/schemas/ArchiveReturnLink'}
+        archivePlacements:
+          type: array
+          description: Catalogue placements the actor may detach during the return.
+          items: {$ref: '#/components/schemas/ArchiveReturnLink'}
+        blockers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label]
+            properties:
+              label: {type: string}
+              iri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+              property: {type: string}
+              reason:
+                type: string
+                enum: [EXTERNAL_ASSET, FOLDER_PERMISSION, PLACEMENT_PERMISSION, RESOURCE_USE, ANNOTATED_MEDIUM]
+        hasHiddenBlockers:
+          type: boolean
+          description: A protected use blocks the return. Its identity is withheld.
+    ArchiveReturnRequest:
+      type: object
+      additionalProperties: false
+      required: [mediaIri, targetFolderIri, revision]
+      properties:
+        mediaIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+        targetFolderIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+        revision: {$ref: '#/components/schemas/ArchiveStructureRevision'}
+    ArchiveReturnResult:
+      type: object
+      additionalProperties: false
+      required: [mediaIri, targetFolderIri]
+      properties:
+        mediaIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+        targetFolderIri: {$ref: '#/components/schemas/ArchiveStructureIri'}
+    ArchiveReturnDraft:
+      type: object
+      additionalProperties: false
+      required: [properties]
+      properties:
+        properties:
+          type: object
+          description: Retained archive fields in instance-read format, including structured dating.
+          additionalProperties: {}
     ArchiveStructureIri:
       type: string
       format: uri
@@ -7855,6 +8047,9 @@ components:
       properties:
         enabled:
           type: boolean
+        supportsReturnToStaging:
+          type: boolean
+          description: Included only when requested. Instance and folder permissions are checked during review and apply.
         canManageStructure:
           type: boolean
         canCreateUnits:
@@ -10305,6 +10500,12 @@ components:
         error: "ERROR_CODE"
 
   responses:
+    ArchiveReturnError:
+      description: Return request rejected or commit outcome unknown. Review again after a conflict.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ArchiveStructureError'}
+
     MobileMediaProblem:
       description: Stable privacy-preserving internal mobile-media failure.
       headers:
