@@ -1,0 +1,26 @@
+{
+  "verified_at": "2026-11-29T15:24:47.321924+01:00",
+  "version": "1.2.8",
+  "source_commit": "1d8074318cd7cb474763ed0a777d6113d54c1004",
+  "library_version": "1.2.7",
+  "jena_acceptance_version": "1.2.6",
+  "image": "lrosenth/oldap-api:v1.2.8",
+  "digest": "sha256:cc57d4b08e4cdd35032c7f394f3501951bb27e22acbc5adb23d3057c5e80938c",
+  "platforms": {
+    "amd64": {
+      "id": "sha256:c883845de9452bfcbff4bcc87c344540dbe6e9c6a302971fc685fb3f55f825ed",
+      "manifest": "sha256:905d67396ac7c12b326dd4e1babf1bebdd0fd16598e75676139e4cd3fed79cdf"
+    },
+    "arm64": {
+      "id": "sha256:ea480e8e6c3e8f5fd0b30dd9a8d5246396f45a4e98120932852c08e002b9e5fb",
+      "manifest": "sha256:707284d6c73d64ae4c4ae2ccd041ce4c82c8373cd5755b0eabfbf9aec5a47763"
+    }
+  },
+  "verification": {
+    "http_fixture": "25 archive-return checks with isolated native Jena and Redis",
+    "focused": "99 passed, 1 optional skip, 28 subtests",
+    "openapi": "passed",
+    "lock": "PyPI wheel and sdist hashes matched, third-party locks retained",
+    "docker": "Accepted both architectures against packaged Jena and verified remote manifests against tested image IDs."
+  }
+}

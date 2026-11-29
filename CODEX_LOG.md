@@ -1,3 +1,9 @@
+### Update 2026-11-29 15:24
+- Decisions: Publish the accepted API images under the immutable v1.2.8 release.
+- Implementation: Both architectures use the tagged code and oldaplib 1.2.7 with retained third-party constraints. Registry manifests resolve to the tested artifacts. See doc/release-1.2.8-results.json.
+- Open: Production activation is tracked by the deployment repository.
+- Risks/Assumptions: Isolated Jena container acceptance and installed archive-return imports passed for both architectures.
+
 ### Update 2026-11-29 15:18
 - Decisions: Release the archive-return API as 1.2.8 with published oldaplib 1.2.7.
 - Implementation: Updated runtime and OpenAPI versions and locked the verified PyPI distributions. Third-party pins stay at the previous accepted versions.
