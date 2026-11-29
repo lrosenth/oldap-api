@@ -414,6 +414,8 @@ def control_jena(args):
     LOCAL.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (LOCAL / "development-control.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.action != "status" and (LOCAL / "services-update-pending.json").exists():
+            raise RuntimeError("An interrupted local update exists; run make services-rollback first.")
         path = LOCAL / "development-state.json"
         state = protected_json(str(path)) if path.exists() else {}
         if state and (state.get("version") != 2 or state.get("phase") not in ("stopping", "stopped")

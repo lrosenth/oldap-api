@@ -20,6 +20,9 @@ help:
 	@echo "  services-stop     Stop configured OLDAP services, Redis and Docker Desktop"
 	@echo "  services-start    Start configured backend and restore saved Docker containers"
 	@echo "  services-status   Show managed native services and Docker Desktop state"
+	@echo "  services-plan     Compare local runtime with reviewed source/artifact selections"
+	@echo "  services-update   Prepare, verify and update local native/media services"
+	@echo "  services-rollback Recover an interrupted local update from its private journal"
 	@echo "  restart           Safely reload the native macOS API after Python code changes"
 	@echo "  run-prod          Run in production environment guniverse"
 	@echo "  bump-patch-level  Increase version number, patch level"
@@ -92,6 +95,16 @@ restart: check-local-env
 # IDEs, Jupyter, sync applications and manually started frontends remain manual.
 services-stop services-start services-status: check-local-env
 	@poetry run python development_services.py $(patsubst services-%,%,$@) --environment "$(LOCAL_ENV_FILE)"
+
+# Explicit local selection; these targets never deploy to Home or production.
+LOCAL_SERVICE_SELECTION ?= local-services.json
+.PHONY: services-plan services-update services-rollback
+services-plan services-update: check-local-env
+	@.venv/bin/python local_services_update.py $(patsubst services-%,%,$@) --environment "$(LOCAL_ENV_FILE)" --selection "$(LOCAL_SERVICE_SELECTION)"
+
+# Standard-library bootstrap works even if .venv switching was interrupted.
+services-rollback:
+	@python3 local_services_update.py rollback
 
 run: check-local-env
 	set -a; . ./$(LOCAL_ENV_FILE); set +a; \

@@ -1,3 +1,9 @@
+### Update 2026-11-29 12:36
+- Decisions: Allow explicit selection of the sibling editable library for local feature acceptance.
+- Implementation: The local updater fingerprints the library checkout and verifies the candidate's installation mode.
+- Open: None. The running local API advertises return-to-staging support and the updater reports the editable environment as current.
+- Risks/Assumptions: This selection applies only to the local development stack.
+
 ### Update 2026-11-27 14:08
 - Decisions: Complete the requested Git release and local AMD64/ARM64 builds. The authorized tag correction aligns v1.2.7 with both image revision labels.
 - Implementation: Verified runtime and lock versions, package consistency and isolated Jena 1.2.6 acceptance on both architectures. Held-gate inventory reads and lost DELETE transaction replies pass. Image IDs are recorded in doc/release-1.2.7-results.json.
@@ -15,6 +21,18 @@
 - Implementation: Updated the library minimum and lockfile, runtime and OpenAPI patch versions. The library supplies inventory reads independent of writer ownership and reconciliation of ambiguous Jena transaction endings.
 - Open: Build and verify the two local Docker images.
 - Risks/Assumptions: Confirmed abort handling requires the matching Jena service during rollout.
+
+### Update 2026-11-26 00:55
+- Decisions: Complete and accept the local backend updater against this Mac; keep explicit reviewed artifacts and private recovery state.
+- Implementation: Updated API 1.2.6/oldaplib 1.2.5, Jena service 1.2.5/Fuseki 6.3.0, mediahelper 0.2.17 and SIPI 1.0.3/pinned policy. Corrected kqueue ownership/ESRCH races, reuse of queued launchd protection, Caddy signature-constraint handling, Poetry environment isolation and Docker Desktop file-bind aliases. 77 focused tests pass; real update, automatic/explicit rollback and repeated no-op pass. Sanitized evidence: doc/local-services-update-results.json.
+- Open: Optional local frontend smoke test with the user's normal login; future releases require refreshed source/lock and reviewed artifact selection.
+- Risks/Assumptions: No forced TDB shutdown; Caddy uses normal bounded shutdown. Runtime rollback retains current editable sources. Existing datasets/configuration retained; no intentional dataset/archive writes, migration, remote deployment or registry publication.
+
+### Update 2026-11-26 00:15
+- Decisions: Add explicit reviewed local backend planning/update/recovery without Git, data, remote-host or unrelated-container changes. Retain locked/editable library mode and previous runtime selections.
+- Implementation: Added services-plan/update/rollback, native immutable-venv/Jena staging, verified media image/policy selection, private journals, failure rollback and lifecycle pending guard. Native shutdown arms harmless next-spawn protection through macOS administrator authentication instead of force-killing Jena. Added operator guide and repository invariant. 60 focused unit/controller tests pass; independent review findings resolved.
+- Open: Privileged disposable launchd probe, real local update and final no-op/live acceptance.
+- Risks/Assumptions: Runtime rollback preserves current editable source rather than reconstructing previously loaded source. Accepted local mediahelper image/receipt are required; no mutable latest lookup. Existing local data and secrets remain authoritative.
 
 ### Update 2026-11-25 01:42
 - Decisions: Complete requested stable 1.2.6 Git/PyPI release and local Docker builds; no Docker registry publication or deployment.

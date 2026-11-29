@@ -147,3 +147,82 @@ query, native update/readback/cleanup, denied anonymous/cross-origin requests,
 loopback socket bindings and a complete Make stop/status/start cycle pass.
 Poetry's launcher was also repaired to use installed Homebrew Python 3.14.8 after
 its old interpreter path proved unavailable; application virtualenvs were retained.
+
+## Updating the installed development backend
+
+Run from `OLDAP/oldap-api`:
+
+```sh
+make services-plan
+make services-update
+make services-plan
+```
+
+`services-plan` compares the current runtime with the API checkout/Poetry lock,
+installed library mode, and reviewed Java/media artifacts in `local-services.json`.
+It does not fetch, build, install or restart services. `services-update` prepares a
+new Python environment and verifies/pulls the selected artifacts before stopping
+anything. The final plan should report `unchanged`; repeating update is then a no-op.
+The default selection upgrades API to 1.2.6, oldaplib to locked 1.2.5, Jena service
+1.2.5/Fuseki 6.3.0, mediahelper 0.2.17 and SIPI 1.0.3 with the clock-tolerance policy.
+
+Finish ongoing imports/uploads/exports before updating. Media workers are drained
+before API/Jena; identity and Jena must be ready before media resumes. Redis,
+Docker Desktop, unrelated containers and terminal frontends stay running. Only
+previously running media services resume; an absent mobile worker is not enabled.
+The macOS administrator dialog authorizes fixed `launchctl debug` commands that
+protect native API/identity/Jena shutdown against KeepAlive respawns. The Caddy
+console proxy uses its ordinary bounded stop; its executable signature constraint
+does not permit the helper program. Unexpected native replacements abort the
+update instead of being force-stopped. Passwords are entered
+only in the system dialog, never in this command or a log. Cancellation before
+this authorization leaves the runtime running. Shutdown timeouts do not force-kill
+the database. A rollback may need another system authorization.
+
+The updater preserves `.env.local`, Java properties, local media environment values,
+mounts, data, secrets and the existing locked/editable oldaplib installation mode.
+It never pulls/merges Git, changes source files, runs data migrations, clears Redis,
+prunes images or deploys to Home/production. It detects source/configuration edits
+during preparation and refuses to overwrite them. Candidate environments stay at
+immutable paths; `.venv` becomes a symlink to the selected environment.
+
+For an unreleased sibling oldaplib checkout, run both plan and update with
+`OLDAP_LOCAL_EDITABLE_LIBRARY=1` in the environment. The updater fingerprints
+the checkout and installs it in the prepared environment. Subsequent plans
+preserve that editable selection.
+
+### If an update fails or is interrupted
+
+Automatic rollback restores previous dependency, Java and media selections.
+If recovery cannot finish, the command retains a private pending journal and
+blocks ordinary service start/stop/restart. Run:
+
+```sh
+make services-rollback
+make services-plan
+```
+
+The rollback entry point also works if `.venv` switching was interrupted. Private
+receipts, logs and previous runtimes are under
+`~/Library/Application Support/OLDAP/local-jena/service-updates/`; they may contain
+configuration and must not be committed/shared. Do not delete an active candidate
+or pending journal. This is runtime-selection rollback, not a Git or database
+rollback: preserved editable source changes remain in effect after restart.
+
+### Selecting a future release
+
+Update the explicit distribution/manifest and media image/policy hashes in
+`local-services.json`, or pass `LOCAL_SERVICE_SELECTION=/absolute/path/selection.json`.
+The Java artifact must match its complete reviewed hash manifest. The local
+mediahelper uses an accepted immutable ARM64 image ID plus its acceptance receipt,
+not the older public tag that happens to have the same version string. Keep that
+accepted image available; the command refuses a missing/unverified candidate.
+The SIPI image is pinned by registry digest. API dependencies come from `poetry.lock`,
+not unrestricted `poetry update`. Run the plan again before applying a new selection.
+
+Acceptance on 2026-11-26: 77 focused tests, successful real local update and
+automatic/explicit recovery, all native readiness endpoints HTTP 200, verified
+media versions/policy, and repeated update with unchanged native PIDs and Docker
+container IDs/start timestamps. See `local-services-update-results.json`.
+For an optional end-to-end smoke test, start the usual local frontend, sign in,
+and open the story overview and one existing story; data and images should load.

@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-26",
+  "result": "updated",
+  "native": {
+    "administrator_auth_required": true,
+    "api": {
+      "running": "v1.2.6",
+      "target": "1.2.6"
+    },
+    "library": {
+      "installed": "1.2.5",
+      "target": "1.2.5",
+      "mode": "locked"
+    },
+    "jena": {
+      "installed": "1.2.5",
+      "target": "1.2.5"
+    },
+    "fuseki": {
+      "installed": "6.3.0",
+      "target": "6.3.0"
+    }
+  },
+  "mediahelper": "0.2.17",
+  "sipi": "1.0.3",
+  "sipi_policy_sha256": "2251cd464871997ab7b1aa64f128e6350686d543e8a4c8183c41273833f3921b",
+  "focused_tests": 77,
+  "plan_after_update": "unchanged",
+  "repeat_update": "unchanged; same native PIDs and Docker container IDs/start timestamps",
+  "health_http": {
+    "org.oldap.jena-identity": 200,
+    "org.oldap.jena": 200,
+    "org.oldap.api": 200,
+    "org.oldap.jena-console": 200
+  },
+  "recovery": "automatic rollback and explicit services-rollback verified on local runtime",
+  "isolated_checks": [
+    "macOS launchd next-spawn probe",
+    "real macOS kqueue resource close",
+    "exact SIPI Compose file-bind normalization fixture"
+  ],
+  "data_mutations": "No intentional dataset/archive writes or migrations performed"
+}

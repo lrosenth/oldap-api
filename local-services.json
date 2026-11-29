@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "native": {
+    "distribution": "~/Library/Application Support/OLDAP/releases/20261125-home-update/jena-service",
+    "manifest": "../oldap-setup/releases/jena-service-1.2.5.json"
+  },
+  "media": {
+    "root": "../oldap-mediaserver",
+    "helper": {
+      "image": "sha256:c816c5ded00df0d515742ce5f098000ffd465a38a07c2331d0b66936dd7b1ab3",
+      "receipt": "~/Library/Application Support/OLDAP/releases/20261110-media-build-workflow/accepted.json",
+      "receipt_sha256": "1336e0372b74b89de8d3b6b2dfae39155da144a0fa94f7311a575e3a6f1e6d31",
+      "version": "0.2.17"
+    },
+    "sipi": {
+      "image": "lrosenth/sipi-2@sha256:32e34fc6596a4810407ec68925bd0dfefb6f5da555c75b4a7ed69ad6280f3824",
+      "version": "1.0.3",
+      "policy": "../../sipi-2/examples/oldap/preflight.lua",
+      "policy_sha256": "2251cd464871997ab7b1aa64f128e6350686d543e8a4c8183c41273833f3921b"
+    }
+  }
+}
