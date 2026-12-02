@@ -291,6 +291,8 @@ def delete_whole_datamodel(project):
 
     try:
         dm.delete()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapError as error:  # Should not be reachable
         return jsonify({'message': str(error)}), 500
     return jsonify({'message': 'Data model successfully deleted'}), 200
@@ -603,6 +605,8 @@ def add_resource_to_datamodel(project, resource):
 
         try:
             dm.update()
+        except OldapErrorNoPermission as error:
+            return jsonify({'message': str(error)}), 403
         except OldapErrorValue as error:
             return jsonify({"message": str(error)}), 400
         except OldapErrorAlreadyExists as error:
@@ -634,6 +638,8 @@ def delete_whole_resource(project, resource):
     try:
         del dm[resource]
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorValue as error:
         return jsonify({'message': str(error)}), 404
     except OldapError as error:
@@ -705,6 +711,8 @@ def add_external_ontology_to_datamodel(project, prefix):
     try:
         dm[Xsd_QName(project, prefix)] = extonto
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorValue as error:
         return jsonify({"message": str(error)}), 400
     except OldapErrorAlreadyExists as error:
@@ -730,6 +738,8 @@ def delete_external_ontology_to_datamodel(project, prefix):
     try:
         del dm[Xsd_QName(project, prefix, validate=True)]
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorValue as error:
         return jsonify({'message': str(error)}), 400
     except OldapError as error:  # Should not be reachable
@@ -778,6 +788,8 @@ def modify_external_ontology_in_datamodel(project, prefix):
         process_set(dm[onto], ExternalOntologyAttr.PROPOSED_DATATYPE_PROPERTY_CLASS, proposedDatatypePropertyClass, dm[onto].notifier)
         process_set(dm[onto], ExternalOntologyAttr.PROPOSED_OBJECT_PROPERTY_CLASS, proposedObjectPropertyClass, dm[onto].notifier)
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorKey as error:
         return jsonify({"message": str(error)}), 400
     except OldapErrorValue as error:
@@ -845,6 +857,8 @@ def add_standalone_property_to_datamodel(project, property):
             dm[prop.property_class_iri] = prop
             dm.update()
 
+        except OldapErrorNoPermission as error:
+            return jsonify({'message': str(error)}), 403
         except OldapErrorValue as error:
             return jsonify({'message': str(error)}), 400
         except OldapErrorAlreadyExists as error:
@@ -939,6 +953,8 @@ def add_property_to_resource(project, resource, property):
 
         try:
             dm.update()
+        except OldapErrorNoPermission as error:
+            return jsonify({'message': str(error)}), 403
         except OldapErrorValue as error:
             return jsonify({"message": str(error)}), 400
         except OldapErrorAlreadyExists as error:
@@ -974,6 +990,8 @@ def delete_whole_assertion_property(project, standaloneprop):
     try:
         del dm[standaloneprop]
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorValue as error:
         return jsonify({'message': str(error)}), 400
     except OldapError as error:  # Should not be reachable
@@ -1006,6 +1024,8 @@ def delete_prop_in_resource(project, resource, property):
     try:
         del dm[Xsd_QName(resource)][Xsd_QName(property)]
         dm.update()
+    except OldapErrorNoPermission as error:
+        return jsonify({'message': str(error)}), 403
     except OldapErrorValue as error:
         return jsonify({'message': str(error)}), 404
     except OldapError as error:

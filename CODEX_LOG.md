@@ -1,3 +1,15 @@
+### Update 2026-12-02 17:12
+- Decisions: Release the API as 1.2.9 with oldaplib 1.2.8 for project-scoped model writes.
+- Implementation: Bumped runtime and contract versions, raised the library minimum, and checked both locked distributions against PyPI. Third-party pins are unchanged.
+- Open: Publish the two accepted container architectures.
+- Risks/Assumptions: Twenty isolated route and authentication tests, OpenAPI validation and lock validation passed.
+
+### Update 2026-12-02 17:08
+- Decisions: Return the documented HTTP 403 for model write permission denials.
+- Implementation: Preserve library denials in ten resource-class, property, external ontology and model write handlers. Ten isolated HTTP regressions and both fresh-snapshot tests passed.
+- Open: Project-scoped grant resolution is handled in oldaplib.
+- Risks/Assumptions: HTTP tests substitute the model write and exercise Flask routing without database services.
+
 ### Update 2026-11-29 15:24
 - Decisions: Publish the accepted API images under the immutable v1.2.8 release.
 - Implementation: Both architectures use the tagged code and oldaplib 1.2.7 with retained third-party constraints. Registry manifests resolve to the tested artifacts. See doc/release-1.2.8-results.json.
