@@ -1,3 +1,9 @@
+### Update 2026-12-02 17:23
+- Decisions: Publish the tested API 1.2.9 image IDs for AMD64 and ARM64.
+- Implementation: Verified both registry manifests and project-scoped grant checks against the accepted images. See doc/release-1.2.9-results.json.
+- Open: Deployment is tracked separately.
+- Risks/Assumptions: Both packaged images passed isolated Jena 1.2.6 and Redis acceptance.
+
 ### Update 2026-12-02 17:12
 - Decisions: Release the API as 1.2.9 with oldaplib 1.2.8 for project-scoped model writes.
 - Implementation: Bumped runtime and contract versions, raised the library minimum, and checked both locked distributions against PyPI. Third-party pins are unchanged.

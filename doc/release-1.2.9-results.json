@@ -1,0 +1,25 @@
+{
+  "verified_at": "2026-12-02T17:23:14.106509+01:00",
+  "version": "1.2.9",
+  "source_commit": "91d6b7f060c8261ec6883bfe4c00f661f9b346e9",
+  "library_version": "1.2.8",
+  "jena_acceptance_version": "1.2.6",
+  "image": "lrosenth/oldap-api:v1.2.9",
+  "digest": "sha256:8c51be5b3cd31e5620b6fb601a65090ba399ef75ca30ae01aea809fdd4f4e89f",
+  "platforms": {
+    "amd64": {
+      "id": "sha256:95751e82a3c01b64e51c78e4b546664bd9045b53c451e75c2e942ac02ba80999",
+      "manifest": "sha256:6f92c69fa19fcdae580f82bbfc3e9e2d2a3a30b5b9010d8a043b248451411669"
+    },
+    "arm64": {
+      "id": "sha256:a38bba07b252ed8b395a62037697c13ce89e6665d2160ce7e46289a04b7bd6b1",
+      "manifest": "sha256:5b2c6699d3793084ba7ae71ccde78a7f4394e57d832b33daf83265162b8dc4c7"
+    }
+  },
+  "verification": {
+    "focused": "20 isolated HTTP permission, authentication and model snapshot tests passed",
+    "openapi": "passed",
+    "lock": "PyPI wheel and sdist hashes matched; third-party pins retained",
+    "docker": "Both architectures passed packaged Jena acceptance, package checks and project-scoped model grant checks. Remote platform manifests matched accepted artifacts."
+  }
+}
