@@ -1,0 +1,62 @@
+{
+  "verified_at": "2026-12-07T00:52:21.546355+01:00",
+  "version": "1.2.10",
+  "source_commit": "9db0254b1c6f58a0e0107fe6b09ebb6608ca38e9",
+  "git_tag": "v1.2.10",
+  "library_version": "1.2.9",
+  "library_source_commit": "a9afbdbfa7d43d1ca3450bf09affd1e6bec80c7b",
+  "jena_acceptance_version": "1.2.9",
+  "source_fingerprint": "a006200eb6790498a8b17b42d19d98a8a9983fd0547963e27970503de4d80ad8",
+  "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-api-1.2.10-final",
+  "published": false,
+  "deployed": false,
+  "git_pushed": false,
+  "images": {
+    "amd64": {
+      "id": "sha256:88ef6817a2402a278f4bbca4479f79692b6cc32f38c3c903e0e505b435b44601",
+      "reference": "lrosenth/oldap-api:v1.2.10-amd64"
+    },
+    "arm64": {
+      "id": "sha256:a8cc69c694a726fe3b7e7d3a2330ff2b9964883860ec9e2d4be9dc41d0be14ca",
+      "reference": "lrosenth/oldap-api:v1.2.10-arm64"
+    }
+  },
+  "artifacts": {
+    "oldap_api-1.2.10-py3-none-any.whl": "a002dfea35923f180be81cc664ba024b5d3fb556bbb638648175fbe87a3434bb",
+    "oldap_api-1.2.10.tar.gz": "ad6427544840f5bda26415262e94565ed6bc8a1f935f4b13f09aaba79fa0af9e"
+  },
+  "verification": {
+    "installed_wheel": "20 offline HTTP permission, authentication and model snapshot tests passed with network blocked (Python 3.13)",
+    "installed_images": {
+      "amd64": "20 offline tests passed under emulation; exact image ID, no network",
+      "arm64": "20 offline tests passed natively; exact image ID, no network"
+    },
+    "openapi": "passed",
+    "lock": "Only oldaplib1.2.8\u21921.2.9 and lock content hash changed; accepted third-party pins retained",
+    "docker": "Both exact images passed installed version/Jena import/pip checks and complete packaged disposable Jena1.2.9/Redis transaction, identity, isolation and coordinated-restart acceptance",
+    "native_services": "Existing native .venv symlink target was not installed into or restarted"
+  },
+  "acceptance_attempts": [
+    {
+      "status": "failed",
+      "architecture": "amd64",
+      "observation": "Initial checks passed; first READ after coordinated namespace replacement returned HTTP503. Test containers were cleaned up. No mutation was retried.",
+      "possible_cause": "Cold emulated identity callback under simultaneous Docker/CPU load; hypothesis only, response body was not captured.",
+      "log_sha256": "a3716036e09396ada0fdcb46789c09e8cab6e1cac6798117960c3b805bc91423"
+    },
+    {
+      "status": "passed",
+      "architectures": [
+        "amd64",
+        "arm64"
+      ],
+      "observation": "Fresh disposable fixtures, unchanged code/images/test harness and no concurrent build load; full acceptance passed for both architectures.",
+      "log_sha256": "7b0022940731847d1fa5f114ee1ee2a9eccef9be936ca56e1494ca12ffe0ab04"
+    }
+  ],
+  "limitations": [
+    "AMD64 tests ran under emulation on an ARM64 host.",
+    "Packaged Jena checks validate transport/identity/transactions/isolation; they do not provision production accounts or prove every application route.",
+    "No Docker registry publication or deployment was performed."
+  ]
+}

@@ -1,3 +1,9 @@
+### Update 2026-12-07 00:52
+- Decisions: Accept API 1.2.10 local AMD64/ARM64 images with oldaplib/Jena 1.2.9; no registry push, Git push or deployment.
+- Implementation: Both exact images passed 20 network-blocked regressions, version/import/pip checks and full disposable packaged Jena/Redis acceptance. Frozen inputs, inventories and both acceptance logs retained; receipt in doc/release-1.2.10-results.json. Native service environment remains untouched.
+- Open: Separately authorized publication and deployment of accepted image IDs.
+- Risks/Assumptions: AMD64 is emulated. First AMD64 restart READ returned503 under concurrent build load; a fresh identical fixture passed both architectures after load subsided. Cause remains unconfirmed; no mutation retry or test weakening. All owned containers were removed.
+
 ### Update 2026-12-07 00:42
 - Decisions: Prepare API 1.2.10 with oldaplib >=1.2.9; keep third-party pins and native services unchanged. Docker publication and deployment remain separate.
 - Implementation: Aligned package/runtime/OpenAPI versions, explicitly ignored the local .venv symlink, and retained the existing context cleanup. Built wheel/sdist and validated OpenAPI; 20 installed-wheel route/authentication/model regressions pass with network blocked in an isolated environment.

@@ -13,3 +13,18 @@ Docker images are built for AMD64 and ARM64 using the frozen, wheel-only Jena
 workflow. Registry publication and deployment are separate operations; neither
 is part of this preparation. Exact package/image checks and local image IDs are
 recorded in `release-1.2.10-results.json`.
+
+## Verification
+
+The built wheel and each exact image pass 20 isolated HTTP permission,
+authentication and model-snapshot tests with networking blocked. OpenAPI, lock
+validation, package imports and dependency checks pass. Both images pass packaged
+transaction/identity/network-isolation and coordinated-restart acceptance against
+a fresh disposable Jena 1.2.9/Redis fixture. ARM64 runs natively; AMD64 is emulated.
+
+The first AMD64 fixture returned HTTP 503 on its first read after restart while
+other builds were active. The harness cleaned up its containers. A fresh fixture
+with identical code, images and tests passed completely on both architectures
+without concurrent build load; no mutation was retried. A cold identity-callback
+timeout under emulation is plausible, but the response body was not captured,
+so this is not an established cause. Both attempt logs are retained in the bundle.

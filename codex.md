@@ -2,6 +2,8 @@
 
 - API 1.2.10 requires oldaplib 1.2.9 or newer for reviewed returns of catalogue media to private staging. See [archive update and return contracts](doc/archive_update_boundary.md). Jena 1.2.6 supplies actor-bound transaction status for [staging folder inventory](doc/staging_folder_inventory.md).
 
+API 1.2.10 local AMD64/ARM64 images are built and accepted with oldaplib/Jena 1.2.9; publication and deployment remain pending. See [release evidence](doc/release-1.2.10-results.json).
+
 ## Purpose and current state
 
 OLDAP API is a Python/Flask REST API for OLDAP administration, authentication,
