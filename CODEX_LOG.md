@@ -1,3 +1,9 @@
+### Update 2026-12-07 00:42
+- Decisions: Prepare API 1.2.10 with oldaplib >=1.2.9; keep third-party pins and native services unchanged. Docker publication and deployment remain separate.
+- Implementation: Aligned package/runtime/OpenAPI versions, explicitly ignored the local .venv symlink, and retained the existing context cleanup. Built wheel/sdist and validated OpenAPI; 20 installed-wheel route/authentication/model regressions pass with network blocked in an isolated environment.
+- Open: Build and accept both frozen Docker architectures against disposable Jena. Published library 1.2.9 is locked; all third-party pins are unchanged.
+- Risks/Assumptions: Never install into the repository .venv, which points to the live native service environment. No endpoint behavior changes.
+
 ### Update 2026-12-02 17:23
 - Decisions: Publish the tested API 1.2.9 image IDs for AMD64 and ARM64.
 - Implementation: Verified both registry manifests and project-scoped grant checks against the accepted images. See doc/release-1.2.9-results.json.

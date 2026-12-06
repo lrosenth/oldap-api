@@ -17,3 +17,6 @@
 /dist
 /.env.local
 /root.crt
+
+# Native service environment may be a symlink; never stage it.
+/.venv
