@@ -13,8 +13,10 @@ Docker images are built for AMD64 and ARM64 using the frozen, wheel-only Jena
 workflow. Main and the source tag are pushed; the accepted images and multiarch
 version index are published. Latest and previous-release tags are unchanged.
 Exact checks and registry digests are recorded in `release-1.2.10-results.json`;
-`release-1.2.10-images.json` selects immutable API/tools images. Deployment remains
-a separate operation.
+`release-1.2.10-images.json` selects immutable API/tools images. API 1.2.10 is now
+active on Home and production with library 1.2.9 and separately deployed complete
+Java service 1.2.9. API HTTP 200, ready Jena health, recovery and final no-op
+deployment plans pass; the receipt retains per-target evidence and rollback paths.
 
 ## Verification
 

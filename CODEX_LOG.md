@@ -1,3 +1,9 @@
+### Update 2026-12-07 01:21
+- Decisions: Record verified Home and production activation of API 1.2.10 with oldaplib 1.2.9 and the complete Java service 1.2.9.
+- Implementation: Added per-target evidence, rollback paths and health/no-op-plan results to the release receipt; updated current release context.
+- Open: KIMnet archival imports and its new weekly timer remain separate.
+- Risks/Assumptions: Live checks confirm readiness and selected versions; disposable acceptance remains the evidence for mutation boundaries. Historical verification limitations are retained.
+
 ### Update 2026-12-07 01:00
 - Decisions: Publish the accepted 1.2.10 release without rebuilding or deploying.
 - Implementation: Pushed main and the exact source tag; published verified AMD64/ARM64 image IDs and an immutable version index through the frozen Jena workflow. Updated release receipt with registry digests.

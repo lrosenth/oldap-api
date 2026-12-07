@@ -9,7 +9,7 @@
   "source_fingerprint": "a006200eb6790498a8b17b42d19d98a8a9983fd0547963e27970503de4d80ad8",
   "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-api-1.2.10-final",
   "published": true,
-  "deployed": false,
+  "deployed": true,
   "git_pushed": true,
   "images": {
     "amd64": {
@@ -74,5 +74,45 @@
     "lrosenth/oldap-api:v1.2.9-amd64": "sha256:95751e82a3c01b64e51c78e4b546664bd9045b53c451e75c2e942ac02ba80999",
     "lrosenth/oldap-api:v1.2.9-arm64": "sha256:a38bba07b252ed8b395a62037697c13ce89e6665d2160ce7e46289a04b7bd6b1"
   },
-  "protected_registry_tags_unchanged": true
+  "protected_registry_tags_unchanged": true,
+  "deployments": {
+    "home": {
+      "status": "active-and-verified",
+      "verified_date": "2026-12-07",
+      "evidence": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-home-stack/deployment-receipt.json",
+      "jena_version": "1.2.9",
+      "library_version": "1.2.9",
+      "api_version": "1.2.10",
+      "verification": {
+        "api_status": 200,
+        "jena_health": "ready",
+        "recovery_timer": "active",
+        "final_plan": "unchanged service; configuration_change=false for all four image components"
+      },
+      "rollback": {
+        "service": "/opt/oldap/compose/service-update-a4hj5w7l/selection",
+        "images": "/opt/oldap/compose/routine-update-20261207T001022489864Z"
+      },
+      "image": "lrosenth/oldap-api@sha256:78c2f537734155995fc9c6744b335ad43137e56f259c1f9840eecab995dadfee"
+    },
+    "production": {
+      "status": "active-and-verified",
+      "verified_date": "2026-12-07",
+      "evidence": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-production-stack/deployment-receipt.json",
+      "jena_version": "1.2.9",
+      "library_version": "1.2.9",
+      "api_version": "1.2.10",
+      "verification": {
+        "api_status": 200,
+        "jena_health": "ready",
+        "recovery_timer": "active",
+        "final_plan": "unchanged Jena service; configuration_change=false for all components; tools remains not-installed by design"
+      },
+      "rollback": {
+        "service": "/opt/oldap/compose/service-update-cadc7xrg/selection",
+        "images": "/opt/oldap/compose/routine-update-20261207T001844689579Z"
+      },
+      "image": "lrosenth/oldap-api@sha256:78c2f537734155995fc9c6744b335ad43137e56f259c1f9840eecab995dadfee"
+    }
+  }
 }
