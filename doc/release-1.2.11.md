@@ -15,6 +15,8 @@ wheel pass. OpenAPI validation, Poetry lock/check and package build pass. Native
 service environments were not installed into or restarted for release acceptance.
 
 Final AMD64/ARM64 images use the accepted 1.2.10 third-party constraints and the
-frozen wheel-only workflow. Disposable packaged Jena 1.2.9 acceptance and registry
-publication are recorded separately in `release-1.2.11-results.json`. Home and
+frozen wheel-only workflow. Both architectures passed all packaged Jena 1.2.9 transaction, identity, network
+isolation and coordinated-restart checks. The exact accepted images and the
+version index are published; `latest` is unchanged. Evidence and immutable digests
+are recorded in `release-1.2.11-results.json`. Home and
 production deployment are separate from building or publishing these artifacts.

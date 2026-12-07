@@ -1,3 +1,9 @@
+### Update 2026-12-07 23:44
+- Decisions: Publish accepted API 1.2.11 AMD64/ARM64 images without changing latest or deploying services.
+- Implementation: Source commit/tag pushed; both exact images pass 20 offline regressions, version/import/pip checks, third-party dependency parity and full disposable Jena1.2.9/Redis acceptance. Frozen bundle published through the standard workflow; registry digests and artifact hashes recorded in doc/release-1.2.11-results.json.
+- Open: Coordinated Home deployment is handled separately; production remains unchanged.
+- Risks/Assumptions: AMD64 acceptance uses emulation; no concurrent build load, mutation retries or live dataset access. All disposable fixture containers were removed.
+
 ### Update 2026-12-07 23:34
 - Decisions: Release API 1.2.11 with oldaplib >=1.2.11; retain all accepted third-party dependencies and package/runtime/OpenAPI alignment.
 - Implementation: Updated only the library lock entry/content hash; 55 native updater/controller tests and 20 network-blocked installed-wheel HTTP/auth/model tests pass. OpenAPI validation and Poetry check/build pass. Release documentation records the bounded local authorization workflow.

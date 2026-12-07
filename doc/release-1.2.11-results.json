@@ -1,0 +1,60 @@
+{
+  "verified_at": "2026-12-07T23:44:15.510328+01:00",
+  "version": "1.2.11",
+  "source_commit": "2f885a6f76e20fe74441dbebac12bc6c21ffd106",
+  "git_tag": "v1.2.11",
+  "git_pushed": true,
+  "library_version": "1.2.11",
+  "library_source_commit": "eff07040cf83576f03354aacf559e3572a4d9a8f",
+  "jena_acceptance_version": "1.2.9",
+  "source_fingerprint": "b6bb988cf0badf98f5e53169daf7ecb7e022a5f0b577aaabbbd9a29b053eddae",
+  "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-api-1.2.11-final",
+  "published": true,
+  "deployed": false,
+  "images": {
+    "amd64": {
+      "id": "sha256:e85f98cce2f0624c6d258e5092df88109bacaa73ba707d7a8cdbd668112e4aaf",
+      "reference": "lrosenth/oldap-api:v1.2.11-amd64"
+    },
+    "arm64": {
+      "id": "sha256:e767030bf33d49d50247fa5dedef7404ea925f3c27eba31dd58cdf9e5fea8f8f",
+      "reference": "lrosenth/oldap-api:v1.2.11-arm64"
+    }
+  },
+  "artifacts": {
+    "oldaplib-1.2.11-py3-none-any.whl": "630752a3f0ce2021670f411f36d5c514f402a5ec99c8359f9e2cfe344e86192e",
+    "oldap_api-1.2.11-py3-none-any.whl": "ac811603b64d8e09245e58c3a65957c6d61a9ce8e1a2701bf182faa15cec044e"
+  },
+  "verification": {
+    "native_updater_controller_tests": 55,
+    "installed_wheel_tests": 20,
+    "installed_images": {
+      "amd64": "20 network-blocked tests passed",
+      "arm64": "20 network-blocked tests passed"
+    },
+    "openapi": "passed",
+    "poetry_check": "passed; existing metadata deprecation warnings",
+    "lock": "Only oldaplib1.2.9\u21921.2.11 and content hash changed",
+    "dependency_parity": "Both images retain exactly all third-party package versions from accepted API1.2.10",
+    "docker": "Both exact images passed version/Jena-import/pip checks and packaged disposable Jena1.2.9/Redis transaction, identity, isolation and coordinated-restart acceptance",
+    "native_services": "No installation into or restart of local native services during release verification"
+  },
+  "acceptance_log_sha256": "fb97502bb4313253e21317888f58226e188b5bb2d7b100f8bdbfe8b1ea16e2d9",
+  "limitations": [
+    "AMD64 acceptance uses emulation on ARM64 host.",
+    "Packaged checks do not prove every application route or provision production accounts.",
+    "Release publication does not deploy services."
+  ],
+  "registry_published_at": "2026-12-07T23:44:38.607854+01:00",
+  "registry_publication": {
+    "oldap-api": {
+      "digest": "sha256:32b335b630a82c0c97c0eb2708f9f31af77d6734b1304abe58e4f1374d7f0e2c",
+      "platform_manifests": [
+        "lrosenth/oldap-api@sha256:e85f98cce2f0624c6d258e5092df88109bacaa73ba707d7a8cdbd668112e4aaf",
+        "lrosenth/oldap-api@sha256:e767030bf33d49d50247fa5dedef7404ea925f3c27eba31dd58cdf9e5fea8f8f"
+      ],
+      "reference": "lrosenth/oldap-api:v1.2.11"
+    }
+  },
+  "protected_registry_tags_unchanged": true
+}

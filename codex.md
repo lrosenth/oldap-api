@@ -1,6 +1,6 @@
 # OLDAP API Codex Context
 
-- API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; image acceptance/publication and deployment evidence are tracked in `doc/release-1.2.11.md`.
+- Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; image acceptance/publication evidence and separate deployment status are tracked in `doc/release-1.2.11.md`.
 
 - Local updater authorization uses a private terminal-shell receipt and exact launchd postconditions instead of depending on `osascript` exit. Unresolved attempts block recovery before media shutdown; late receipts are resolved by ordinary rollback. See `doc/jena-local-development.md`.
 
