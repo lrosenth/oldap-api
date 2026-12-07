@@ -10,9 +10,11 @@ The local `.venv` symlink is now explicitly ignored so a native service environm
 cannot accidentally enter a source commit or image bundle.
 
 Docker images are built for AMD64 and ARM64 using the frozen, wheel-only Jena
-workflow. Registry publication and deployment are separate operations; neither
-is part of this preparation. Exact package/image checks and local image IDs are
-recorded in `release-1.2.10-results.json`.
+workflow. Main and the source tag are pushed; the accepted images and multiarch
+version index are published. Latest and previous-release tags are unchanged.
+Exact checks and registry digests are recorded in `release-1.2.10-results.json`;
+`release-1.2.10-images.json` selects immutable API/tools images. Deployment remains
+a separate operation.
 
 ## Verification
 
