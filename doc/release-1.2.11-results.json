@@ -10,7 +10,7 @@
   "source_fingerprint": "b6bb988cf0badf98f5e53169daf7ecb7e022a5f0b577aaabbbd9a29b053eddae",
   "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-api-1.2.11-final",
   "published": true,
-  "deployed": false,
+  "deployed": true,
   "images": {
     "amd64": {
       "id": "sha256:e85f98cce2f0624c6d258e5092df88109bacaa73ba707d7a8cdbd668112e4aaf",
@@ -197,6 +197,26 @@
         "kimnet_writes_ready": false
       },
       "evidence_bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-home-kimnet-0.1.21"
+    },
+    "production": {
+      "status": "deployment-and-minimum-model-update-verified",
+      "verified_at": "2026-12-07T23:36:00.091207+00:00",
+      "workspace_receipt": "../oldap-setup/docs/production-kimnet-deployment-20261208.json",
+      "java_jena": "1.2.9 unchanged",
+      "model": {
+        "minCount": 0,
+        "maxCount": 1,
+        "taxonomy_preserved": true,
+        "replay_operations": 0,
+        "only_semantic_change": "ArchiveObject dcterms:type minCount 1 -> 0"
+      },
+      "metadata_reconciliation": "Separate follow-on operation; not included in this deployment receipt.",
+      "timer_at_deployment_handoff": "stopped; enabled state and unit files preserved",
+      "api": "1.2.11",
+      "library": "1.2.11",
+      "image": "lrosenth/oldap-api@sha256:32b335b630a82c0c97c0eb2708f9f31af77d6734b1304abe58e4f1374d7f0e2c",
+      "api_http": 200,
+      "jena_ready": true
     }
   }
 }

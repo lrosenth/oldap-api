@@ -1,12 +1,12 @@
 # OLDAP API Codex Context
 
-- Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; Home API/library 1.2.11 are active and verified. Image acceptance/publication evidence and deployment status are tracked in `doc/release-1.2.11.md`.
+- Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; Home and Production API/library 1.2.11 are active and verified. Image acceptance/publication evidence and deployment status are tracked in `doc/release-1.2.11.md`.
 
 - Local updater authorization uses a private terminal-shell receipt and exact launchd postconditions instead of depending on `osascript` exit. Unresolved attempts block recovery before media shutdown; late receipts are resolved by ordinary rollback. See `doc/jena-local-development.md`.
 
 - API 1.2.10 requires oldaplib 1.2.9 or newer for reviewed returns of catalogue media to private staging. See [archive update and return contracts](doc/archive_update_boundary.md). Jena 1.2.6 supplies actor-bound transaction status for [staging folder inventory](doc/staging_folder_inventory.md).
 
-API 1.2.10 images remain active on production with oldaplib 1.2.9; Home has advanced to 1.2.11. Both retain the separately deployed Java service 1.2.9. See [current Home evidence](doc/release-1.2.11-results.json) and [previous release evidence](doc/release-1.2.10-results.json).
+API/library 1.2.11 are active on Home and Production. Both retain Java service 1.2.9. Production health, minimal optional-type model update and final no-change selections are verified; metadata reconciliation is a separate follow-on. See [current release evidence](doc/release-1.2.11-results.json) and `../oldap-setup/docs/production-kimnet-deployment-20261208.json`.
 
 ## Purpose and current state
 

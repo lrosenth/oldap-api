@@ -1,3 +1,9 @@
+### Update 2026-12-08 00:41
+- Decisions: Record the authorized Production promotion of the already accepted release without changing package versions or release artifacts.
+- Implementation: Recorded accepted Production API/identity 1.2.11 with library 1.2.11, HTTP 200/ready Jena and unchanged final image plan. Java/Redis container identities were preserved. Coordinated evidence: ../oldap-setup/docs/production-kimnet-deployment-20261208.json.
+- Open: Metadata reconciliation and timer resumption are separate follow-on work, not claimed by this deployment receipt.
+- Risks/Assumptions: Java service 1.2.9 remains unchanged. The KIMnet timer was stopped at handoff; raising the model minimum later requires checking unclassified objects. Documentation-only update.
+
 ### Update 2026-12-07 23:49
 - Decisions: Complete the authorized patch publication and Home-only rollout; Production unchanged.
 - Implementation: Home API/identity now use the exact accepted 1.2.11 digest with library 1.2.11. API health, Jena reachability, optional model minimum and final no-change image plan passed; Java/Redis containers preserved. Coordinated evidence: ../oldap-setup/docs/home-kimnet-20261207-results.json.
