@@ -179,6 +179,25 @@ only in the system dialog, never in this command or a log. Cancellation before
 this authorization leaves the runtime running. Shutdown timeouts do not force-kill
 the database. A rollback may need another system authorization.
 
+Authorization waits at most 300 seconds without waiting for `osascript` teardown:
+macOS can leave that process exiting after its privileged commands have completed.
+A fresh private shell receipt records the final command status, and successful
+arming additionally requires every exact next-spawn override (or its running
+sentinel). The receipt file is pre-created by the user with mode 0600 inside a
+0700 attempt directory; the privileged shell only writes its content. No
+privileged mutation follows that write. Process exit alone never proves success.
+
+An unresolved attempt leaves the pending journal intact and blocks automatic or
+explicit recovery **before** stopping media. Do not rerun authorization or edit
+that journal manually: its privileged shell could still execute. Once a matching
+terminal receipt arrives, the ordinary `rollback` command resolves it before
+recovery; a successful receipt also requires all protections to remain present.
+A failed shell receipt permits recovery without claiming successful arming.
+Without a receipt, operator diagnosis is required. The updater neither kills the
+authorization process nor waits indefinitely to reap it. Only a confirmed initial
+system-dialog cancellation without any protection changes is treated as safe to
+abandon.
+
 The updater preserves `.env.local`, Java properties, local media environment values,
 mounts, data, secrets and the existing locked/editable oldaplib installation mode.
 It never pulls/merges Git, changes source files, runs data migrations, clears Redis,
@@ -226,3 +245,9 @@ media versions/policy, and repeated update with unchanged native PIDs and Docker
 container IDs/start timestamps. See `local-services-update-results.json`.
 For an optional end-to-end smoke test, start the usual local frontend, sign in,
 and open the story overview and one existing story; data and images should load.
+
+Local acceptance on 2026-12-07 reproduced the macOS helper teardown hang while
+the updated controller completed successfully from its terminal receipt and
+verified protections. API/Jena health passed and the subsequent plan was
+`unchanged`; Java/media selections were preserved. The private transaction is
+`service-updates/20261207T165306Z-3s5zhtav`.

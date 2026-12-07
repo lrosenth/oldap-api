@@ -132,6 +132,8 @@ def recover(record: dict) -> None:
     m = private_read(transaction / "media-state.json")
     npath = transaction / "native-state.json"
     n = private_read(npath) if npath.exists() else None
+    if n is not None:
+        native.resolve_native_authorization(n)
     # Native arming/stop may have failed before media stop, so inspect/journals decide
     # what is safe to drain; no running TDB process is ever force-killed.
     media.stop_media(m)

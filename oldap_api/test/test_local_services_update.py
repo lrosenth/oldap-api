@@ -84,6 +84,7 @@ def fake_runtime(tmp_path, monkeypatch):
         (media, "rollback_media", "rollback-media"),
     ]:
         setattr(obj, name, lambda state, e=event: events.append(e))
+    native.resolve_native_authorization = lambda state: None
     native.native_matches = lambda *_: True
     monkeypatch.setitem(sys.modules, "local_services_native", native)
     monkeypatch.setitem(sys.modules, "local_services_media", media)
@@ -210,3 +211,18 @@ def test_lifecycle_mutations_refuse_pending_update(tmp_path, monkeypatch):
             services.control_jena(
                 SimpleNamespace(action=action, environment=tmp_path / "env")
             )
+
+
+def test_unresolved_authorization_blocks_automatic_and_explicit_recovery_before_media(fake_runtime):
+    events, native, _, _, _ = fake_runtime
+    def unresolved(state):
+        raise RuntimeError("authorization unresolved")
+    native.arm_native_stop = unresolved
+    native.resolve_native_authorization = unresolved
+    with pytest.raises(RuntimeError):
+        update.update(Path("environment"), {})
+    assert events == ["prepare-native", "prepare-media"]
+    assert update.PENDING.exists()
+    with pytest.raises(RuntimeError, match="authorization unresolved"):
+        update.recover(update.private_read(update.PENDING))
+    assert events == ["prepare-native", "prepare-media"]

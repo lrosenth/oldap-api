@@ -17,6 +17,7 @@ from pathlib import Path
 import plistlib
 import re
 import select
+import secrets
 import shlex
 import shutil
 import signal
@@ -416,6 +417,100 @@ def _pid(output):
     return int(match[1]) if match else None
 
 
+def _protected_native_job(label):
+    """Require the exact queued harmless invocation, or its running sentinel."""
+    output = services.job(label) or ""
+    arguments = re.search(r"controller-supplied arguments = \{\s*([^}]+)\}", output)
+    return bool(
+        ("\n\t\t+ /bin/sleep\n" in output
+         and arguments is not None
+         and arguments.group(1).split() == ["/bin/sleep", "86400"])
+        or (_pid(output) and _sentinel(_pid(output)))
+    )
+
+
+def resolve_native_authorization(state):
+    """Resolve a durable shell receipt before any recovery service mutation.
+
+    A client PID disappearing does not prove its privileged shell has stopped.
+    Late completion can be resolved through the ordinary rollback entry point;
+    without a receipt, retain the pending transaction for operator diagnosis.
+    """
+    if not state.get("authorization_pending"):
+        return
+    completion = Path(state["authorization_attempt"]) / "completed"
+    receipt = completion.read_text()
+    match = re.fullmatch(re.escape(state["authorization_token"]) + r":(\d+)", receipt)
+    if not match:
+        raise RuntimeError("A previous administrator command remains unresolved; retain its pending journal.")
+    status = int(match.group(1))
+    if status == 0 and not all(_protected_native_job(label) for label in state["arm_requested"]):
+        raise RuntimeError("Administrator command completed without all exact next-spawn protections.")
+    state["authorization_pending"] = False
+    state["authorization_exit_status"] = status
+    _journal(state, "arming")
+
+
+def _authorize_native_stop(state, commands, loaded, *, cancellation_is_safe, timeout=300):
+    """Bound authorization without waiting for macOS osascript teardown.
+
+    The last privileged shell command writes a fresh private completion token.
+    Only that acknowledgement plus all exact launchd postconditions permits the
+    coordinator to continue. stdout/stderr use a file, never a pipe requiring
+    process exit. An unresolved attempt keeps the journal pending and cannot be
+    retried while its privileged shell might still execute.
+    """
+    attempt = Path(tempfile.mkdtemp(prefix="authorization-", dir=state["transaction"]))
+    completion = attempt / "completed"
+    completion.touch(mode=0o600)
+    token = secrets.token_hex(32)
+    log = attempt / "output.log"
+    log.touch(mode=0o600)
+    # This is the final shell operation: after acknowledgement no privileged
+    # mutation remains, even if Cocoa blocks osascript's process teardown.
+    finish = "printf '%s:%s' " + shlex.quote(token) + ' "$status" > ' + shlex.quote(str(completion))
+    shell = "status=0; { " + " && ".join(commands) + "; } || status=$?; " + finish + '; exit "$status"'
+    script = "do shell script " + json.dumps(shell) + " with administrator privileges"
+    state["authorization_pending"] = True
+    state["authorization_attempt"] = str(attempt)
+    state["authorization_token"] = token
+    _journal(state, "arming")
+    with log.open("ab", buffering=0) as output:
+        process = subprocess.Popen(
+            ["/usr/bin/osascript", "-e", script],
+            stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+        )
+    state["authorization_pid"] = process.pid
+    _journal(state, "arming")
+    deadline = time.monotonic() + timeout
+    while True:
+        receipt = completion.read_text()
+        if re.fullmatch(re.escape(token) + r":\d+", receipt):
+            resolve_native_authorization(state)
+            if state["authorization_exit_status"] != 0:
+                raise RuntimeError("Administrator shell reported failure; inspect its private log.")
+            return
+        status = process.poll()  # WNOHANG only; never communicate(), wait() or kill().
+        if status is not None:
+            # A receipt may have arrived between the first read and poll.
+            if completion.read_text() != receipt:
+                continue
+            if (status != 0 and cancellation_is_safe
+                    and "(-128)" in log.read_text()
+                    and not any(_protected_native_job(label) for label in loaded)):
+                state["authorization_pending"] = False
+                _journal(state, "arming")
+                raise NativeAuthorizationCancelled(
+                    "Administrator authorization cancelled; no services changed."
+                )
+            raise RuntimeError("Administrator command did not acknowledge completion; retain its pending journal.")
+        if time.monotonic() >= deadline:
+            raise RuntimeError(
+                "Administrator authorization remains unresolved; retain the pending journal and do not retry."
+            )
+        time.sleep(0.1)
+
+
 def arm_native_stop(state):
     """Authorize a benign next spawn before draining KeepAlive LaunchAgents.
 
@@ -425,6 +520,7 @@ def arm_native_stop(state):
     removed with bootout. No password is accepted by this program or its logs.
     The coordinator calls this before stopping media or native consumers.
     """
+    resolve_native_authorization(state)
     allowed = {*NATIVE_LABELS, services.CONSOLE_LABEL}
     labels = state["snapshot"]["labels"]
     if not set(labels) <= allowed:
@@ -437,23 +533,14 @@ def arm_native_stop(state):
     # A failed drain can leave the one-shot override queued. launchctl rejects
     # reconfiguration with EALREADY; inspect its actual override, not only our
     # journal (authorization may have succeeded before the journal was saved).
-    pending = []
-    for label in loaded:
-        output = services.job(label) or ""
-        arguments = re.search(r"controller-supplied arguments = \{\s*([^}]+)\}", output)
-        protected = (
-            "\n\t\t+ /bin/sleep\n" in output
-            and arguments is not None
-            and arguments.group(1).split() == ["/bin/sleep", "86400"]
-        )
-        if not protected and not (_pid(output) and _sentinel(_pid(output))):
-            pending.append(label)
+    pending = [label for label in loaded if not _protected_native_job(label)]
     # Only the first prompt can prove the complete update is still side-effect
     # free. A cancelled rollback/re-arm must retain its existing recovery marker.
     safe_cancel = (
         state.get("phase") == "prepared"
         and not state.get("armed_labels")
         and not state.get("arm_requested")
+        and len(pending) == len(loaded)
     )
     state["arm_requested"] = loaded
     _journal(state, "arming")
@@ -474,17 +561,9 @@ def arm_native_stop(state):
             )
             for label in pending
         ]
-        script = (
-            "do shell script "
-            + json.dumps(" && ".join(commands))
-            + " with administrator privileges"
-        )
         try:
-            _run(
-                ["/usr/bin/osascript", "-e", script],
-                log=Path(state["transaction"]) / "native-authorization.log",
-                timeout=300,
-                cancellation_is_safe=safe_cancel,
+            _authorize_native_stop(
+                state, commands, loaded, cancellation_is_safe=safe_cancel,
             )
         except NativeAuthorizationCancelled:
             state["arm_requested"] = []

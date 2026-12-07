@@ -1,3 +1,15 @@
+### Update 2026-12-07 23:34
+- Decisions: Release API 1.2.11 with oldaplib >=1.2.11; retain all accepted third-party dependencies and package/runtime/OpenAPI alignment.
+- Implementation: Updated only the library lock entry/content hash; 55 native updater/controller tests and 20 network-blocked installed-wheel HTTP/auth/model tests pass. OpenAPI validation and Poetry check/build pass. Release documentation records the bounded local authorization workflow.
+- Open: Frozen final multiarchitecture image build, disposable Jena acceptance and publication; deployment remains separately coordinated.
+- Risks/Assumptions: No installation into the native .venv or service changes; existing Poetry metadata deprecation warnings remain.
+
+### Update 2026-12-07 17:52
+- Decisions: Bound macOS administrator authorization independently of osascript teardown; require a fresh terminal-shell receipt and exact launchd protections before successful arming.
+- Implementation: Private user-owned completion/log files and nonblocking Popen polling replace the authorization-only run/kill/wait path. Persist attempt token and PID; unresolved attempts block all recovery before media shutdown. Ordinary rollback resolves late terminal receipts. Added hanging-exit, partial, cancellation, timeout, stale-receipt, recovery-order and real disposable-shell regressions; 55 focused native/controller tests pass. Independent read-only review found no remaining material issues. Supported local update 20261207T165306Z-3s5zhtav completed with API1.2.10 and editable sibling oldaplib1.2.10. The macOS helper still reproduced its exiting-process hang, but its terminal status0 receipt and exact protections safely released the controller. Health passed and the next plan reported unchanged; existing Java/media selections were preserved.
+- Open: Joint KIMnet content/UI review; no Home/Production promotion authorized.
+- Risks/Assumptions: A missing terminal receipt intentionally retains the pending transaction for operator diagnosis; process exit/PID alone never releases it. The privileged shell performs no further mutation after its receipt. No global subprocess semantics, service force-kills, credentials or remote deployment changed.
+
 ### Update 2026-12-07 01:21
 - Decisions: Record verified Home and production activation of API 1.2.10 with oldaplib 1.2.9 and the complete Java service 1.2.9.
 - Implementation: Added per-target evidence, rollback paths and health/no-op-plan results to the release receipt; updated current release context.
