@@ -20,3 +20,8 @@ isolation and coordinated-restart checks. The exact accepted images and the
 version index are published; `latest` is unchanged. Evidence and immutable digests
 are recorded in `release-1.2.11-results.json`. Home and
 production deployment are separate from building or publishing these artifacts.
+
+Home activation is verified with library 1.2.11, the minimal optional-classification
+model change and a no-change final image plan. Java 1.2.9/Redis remained running.
+No imports or schedules were started; Production remains unchanged. Coordinated
+evidence: `../oldap-setup/docs/home-kimnet-20261207-results.json`.

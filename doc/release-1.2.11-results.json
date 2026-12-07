@@ -56,5 +56,147 @@
       "reference": "lrosenth/oldap-api:v1.2.11"
     }
   },
-  "protected_registry_tags_unchanged": true
+  "protected_registry_tags_unchanged": true,
+  "deployments": {
+    "home": {
+      "target": "home",
+      "status": "deployed-and-verified",
+      "versions": {
+        "oldaplib": "1.2.11",
+        "api": "1.2.11",
+        "tools": "1.2.7",
+        "harvesters": "0.1.21",
+        "frontend": "0.1.62",
+        "jena": "1.2.9"
+      },
+      "images": {
+        "api": "lrosenth/oldap-api@sha256:32b335b630a82c0c97c0eb2708f9f31af77d6734b1304abe58e4f1374d7f0e2c",
+        "tools": "lrosenth/oldap-tools@sha256:eb7e00e554862d60e53399a170477a2b219a3885b5cd0ce2710d8327fe28a394",
+        "harvesters": "lrosenth/oldap-harvesters@sha256:986cb8a46e1136417fd4b06a57f823c91f206569e6904eb3c91effb1acc71d6c",
+        "harvesters_ocr": "lrosenth/oldap-harvesters@sha256:33c54ce86b815fe9d464b521fdb718f293eca008c6fc2213a240b32c9da10659",
+        "fasnacht": "lrosenth/fasnachts-page@sha256:76cb21effa83f050c5afe6b9c577756ec4cf7e7affcd43084d396f4546f1010f"
+      },
+      "application_deployment": {
+        "backup": "/opt/oldap/compose/routine-update-20261207T224610803028Z",
+        "plan": [
+          {
+            "component": "api",
+            "configuration_change": true,
+            "current": {
+              "oldap-api": "lrosenth/oldap-api@sha256:78c2f537734155995fc9c6744b335ad43137e56f259c1f9840eecab995dadfee",
+              "oldap-jena-identity": "lrosenth/oldap-api@sha256:78c2f537734155995fc9c6744b335ad43137e56f259c1f9840eecab995dadfee"
+            },
+            "group": "core",
+            "image": "lrosenth/oldap-api@sha256:32b335b630a82c0c97c0eb2708f9f31af77d6734b1304abe58e4f1374d7f0e2c",
+            "services": [
+              "oldap-api",
+              "oldap-jena-identity"
+            ],
+            "status": "installed"
+          },
+          {
+            "component": "tools",
+            "configuration_change": true,
+            "current": {
+              "oldap-tools": "lrosenth/oldap-tools@sha256:829f750628fee265b3ac5d3211a9ff2c2fc77ff9a891effd254b2d6ea73e4b98"
+            },
+            "group": "core",
+            "image": "lrosenth/oldap-tools@sha256:eb7e00e554862d60e53399a170477a2b219a3885b5cd0ce2710d8327fe28a394",
+            "services": [
+              "oldap-tools"
+            ],
+            "status": "installed"
+          },
+          {
+            "component": "harvesters",
+            "configuration_change": true,
+            "current": {
+              "oldap-harvesters": "lrosenth/oldap-harvesters@sha256:7b05313f8119afc4368a2236a46f552178480af73ccb2e1654495e759786cb75"
+            },
+            "group": "harvesters",
+            "image": "lrosenth/oldap-harvesters@sha256:986cb8a46e1136417fd4b06a57f823c91f206569e6904eb3c91effb1acc71d6c",
+            "services": [
+              "oldap-harvesters"
+            ],
+            "status": "installed"
+          },
+          {
+            "component": "harvesters_ocr",
+            "configuration_change": true,
+            "current": {
+              "oldap-harvesters": "lrosenth/oldap-harvesters@sha256:a245cd690658ba532e1d339a55914dab08276a5c42e53412a1d93caa19f401d7"
+            },
+            "group": "harvesters_ocr",
+            "image": "lrosenth/oldap-harvesters@sha256:33c54ce86b815fe9d464b521fdb718f293eca008c6fc2213a240b32c9da10659",
+            "services": [
+              "oldap-harvesters"
+            ],
+            "status": "installed"
+          },
+          {
+            "component": "fasnacht",
+            "configuration_change": true,
+            "current": {
+              "fasnachts-page": "lrosenth/fasnachts-page@sha256:13cdec0625e6b02ea965b98d2a5be73d150ce8e2f835f3a867d629538a75dc6f"
+            },
+            "group": "core",
+            "image": "lrosenth/fasnachts-page@sha256:76cb21effa83f050c5afe6b9c577756ec4cf7e7affcd43084d396f4546f1010f",
+            "services": [
+              "fasnachts-page"
+            ],
+            "status": "installed"
+          }
+        ],
+        "restarted": [
+          "fasnachts-page",
+          "oldap-api",
+          "oldap-jena-identity"
+        ],
+        "status": "updated"
+      },
+      "kimnet_pin": {
+        "after_sha256": {
+          "installation.json": "7c442c8b886deb658921df9b7299daf61290e4f4cb1e2a4996ddf2e21525483f",
+          "kimnet-compose.yml": "48e477542bc0c65cc52f1944dd02a30a60d50cb87d4b65e02394a066b38040e7",
+          "run_kimnet.py": "bb9f34ed354299f0efc244fa4aa1b09db2ed1323cdc7fa23a5bad5d55e46add6"
+        },
+        "backup": "/opt/oldap/compose/home-kimnet-update-o56x0r15",
+        "before_sha256": {
+          "installation.json": "c3e42fe10db3bbad534690905348e222cb2e66f404b27d600e64082b8e641d86",
+          "kimnet-compose.yml": "04b69c7134c940cfe4ce31f7ce36788e3ad25b3f5353c0b27d23914e5883b4a3",
+          "run_kimnet.py": "668fda6360acff25f9bb94696f5e46600627639ca60cede05200eec9b21bb1a4"
+        },
+        "host": "api.home.org",
+        "image": "lrosenth/oldap-harvesters@sha256:986cb8a46e1136417fd4b06a57f823c91f206569e6904eb3c91effb1acc71d6c",
+        "library_version": "1.2.11",
+        "old_image": "lrosenth/oldap-harvesters@sha256:7b05313f8119afc4368a2236a46f552178480af73ccb2e1654495e759786cb75",
+        "runner_sha256": "bb9f34ed354299f0efc244fa4aa1b09db2ed1323cdc7fa23a5bad5d55e46add6",
+        "status": "updated",
+        "version": "0.1.21",
+        "writes_ready": false
+      },
+      "model": {
+        "only_change": "ArchiveObject dcterms:type minCount 1 -> 0",
+        "maxCount": 1,
+        "taxonomy_preserved": true,
+        "semantic_readback": "passed",
+        "replay_operations": 0,
+        "backup": "/opt/oldap/compose/kimnet-release-20261207-021/model-before.zip"
+      },
+      "verification": {
+        "api_health": "ok",
+        "jena": "reachable",
+        "final_configuration_changes": 0,
+        "frontend": "public anonymous browser smoke passed; version0.1.62 and detail labels/compact placeholder verified"
+      },
+      "scope": {
+        "production_contacted": false,
+        "production_changed": false,
+        "imports_started": false,
+        "schedules_enabled": false,
+        "kimnet_writes_ready": false
+      },
+      "evidence_bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261207-home-kimnet-0.1.21"
+    }
+  }
 }

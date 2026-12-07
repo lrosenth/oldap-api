@@ -1,3 +1,9 @@
+### Update 2026-12-07 23:49
+- Decisions: Complete the authorized patch publication and Home-only rollout; Production unchanged.
+- Implementation: Home API/identity now use the exact accepted 1.2.11 digest with library 1.2.11. API health, Jena reachability, optional model minimum and final no-change image plan passed; Java/Redis containers preserved. Coordinated evidence: ../oldap-setup/docs/home-kimnet-20261207-results.json.
+- Open: User acceptance on Home before Production promotion; no imports or schedules started.
+- Risks/Assumptions: Java 1.2.9 remains the reviewed compatible service; exact image and private rollback selectors retained.
+
 ### Update 2026-12-07 23:44
 - Decisions: Publish accepted API 1.2.11 AMD64/ARM64 images without changing latest or deploying services.
 - Implementation: Source commit/tag pushed; both exact images pass 20 offline regressions, version/import/pip checks, third-party dependency parity and full disposable Jena1.2.9/Redis acceptance. Frozen bundle published through the standard workflow; registry digests and artifact hashes recorded in doc/release-1.2.11-results.json.
