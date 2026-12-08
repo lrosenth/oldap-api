@@ -7,7 +7,7 @@
   "git_pushed": true,
   "published": true,
   "home_deployed": true,
-  "production_changed": false,
+  "production_changed": true,
   "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261208-api-1.2.13-final",
   "fingerprint": "38ec0aa6064ba9fcbedbe463e5d8c99e36b3b081d70e1cf6a00a5f7a4158010a",
   "images": {
@@ -256,5 +256,104 @@
     },
     "coordinated_receipt": "../../oldap-setup/docs/home-candidate-fix-20261208-results.json"
   },
-  "verified_at": "2026-12-08T17:11:41.233240+01:00"
+  "verified_at": "2026-12-08T17:11:41.233240+01:00",
+  "production_deployed": true,
+  "production_verification": {
+    "versions": {
+      "api": "1.2.13",
+      "library": "1.2.13",
+      "health": {
+        "services": {
+          "jena": "reachable"
+        },
+        "status": "ok",
+        "version": "v1.2.13"
+      }
+    },
+    "changed_containers": [
+      "fasnachts-page",
+      "oldap-api",
+      "compose-oldap-jena-identity-1"
+    ],
+    "unchanged_containers": [
+      "compose-oldap-jena-1",
+      "oldap-app",
+      "compose-salsah-2-1",
+      "caddy",
+      "redis"
+    ],
+    "timer_state_unchanged": true,
+    "running_container_set_unchanged": true,
+    "selected_images": {
+      "api": "lrosenth/oldap-api@sha256:0e0cf1db15a8dea2f440b48f64989133c39daa9c03dafbf8a710ec24bc8f5271",
+      "fasnacht": "lrosenth/fasnachts-page@sha256:59f8d5ac1f4dadea31b1f6a98d023ba52626286cc0fec36a52c9de4b265a4338"
+    },
+    "final_plan": "no changes",
+    "browser": {
+      "version": "0.1.63",
+      "firstPageRows": 48,
+      "lastPageRows": 2,
+      "pagesDisjoint": true,
+      "detailBackRestored": true,
+      "pageOneStable": true,
+      "noDoubleArrows": true,
+      "kimnetRows": 48,
+      "kimnetTotal": 971,
+      "kimnetPages": 21,
+      "kimnetLastPageRows": 11,
+      "filterCompleteMs": 1711.604792,
+      "tabs": [
+        "Alle 2115",
+        "Medien 1144",
+        "Gegenst\u00e4nde 971",
+        "Anl\u00e4sse 0"
+      ],
+      "errors": [],
+      "bad": [],
+      "scope": "Anonymous Production only; externalimagesblocked; no contentwrites",
+      "tested_viewport_widths": [
+        1440,
+        390,
+        320
+      ],
+      "navigation_bounds_and_44px_targets_passed": true
+    },
+    "archive_measurements": {
+      "scope": "Three fresh anonymous Production browser contexts before/after; images blocked identically; timings exclude image delivery.",
+      "before": {
+        "ready": 8314.69999999553,
+        "complete": 8315.39999999851,
+        "images": 1008
+      },
+      "after": {
+        "ready": 514.6000000014901,
+        "complete": 1583.9000000059605,
+        "images": 11
+      },
+      "counts_unchanged": true,
+      "tabs": [
+        "Alle 3219",
+        "Medien 1810",
+        "Gegenst\u00e4nde 1394",
+        "Anl\u00e4sse 15"
+      ],
+      "errors": []
+    },
+    "kimnet": {
+      "candidates": 971,
+      "returned": 971,
+      "unique": 971,
+      "count": 971,
+      "allCandidateIdsMatched": true,
+      "filterCompleteMs": 1711.604792,
+      "uiPages": 21,
+      "uiLastPageRows": 11,
+      "scope": "Anonymous Production browser TLS; read-only search with original source filter and structured dating; no data writes; images blocked",
+      "page_median_ms": 489.85712499999863,
+      "page_count": 21,
+      "page_max_ms": 612.9796249999999
+    },
+    "coordinated_receipt": "../../oldap-setup/docs/production-candidate-fix-20261208-results.json",
+    "verified_at": "2026-12-08T17:18:53.149099+01:00"
+  }
 }

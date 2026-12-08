@@ -1,3 +1,9 @@
+### Update 2026-12-08 17:18
+- Decisions: Promote the exact Home-accepted API/library 1.2.13 and frontend 0.1.63 images to Production after user approval; preserve data, Jena and schedules.
+- Implementation: Guarded image-only rollout changed API/identity/frontend; five sibling IDs/images and timer properties retained, health and final no-change plan pass. Anonymous UI pagination/mobile/detail-back checks pass. KIMnet returns all 971 distinct candidates across 21 API pages and count 971; UI shows 1,144 media and 11 rows on its last page. Filter completed in 1.712 s; API page median 0.490 s. Evidence in coordinated production-candidate-fix receipt.
+- Open: None for this rollout; no model/data migration or import requested or performed.
+- Risks/Assumptions: Three-context archive medians improved 8.315→0.515 s first results and 8.315→1.584 s supplements with images blocked. Filter measurement follows archive metadata loading; not a cold image-delivery benchmark. Home and native development services were unchanged; KIMnet timer remains Sunday 05:45 Europe/Zurich.
+
 ### Update 2026-12-08 17:11
 - Decisions: Complete the authorized Home-only 1.2.13 release; keep Production and all data/model/scheduler state unchanged.
 - Implementation: Published exact AMD64/ARM64 images after 88 offline tests each, corrected helper SHA/dependency parity and packaged disposable Jena acceptance. Home runs API/library 1.2.13 at index 0e0cf1db15a8; only API/identity replaced. Health, six retained sibling IDs, timer equality and final no-op plan pass. Browser pagination/detail-back/mobile/KIMnet checks pass; read-only 1,200-ID request returns five existing rows/count (median 303.1 ms), with no inserted data. Release receipts capture immutable artifacts and rollback evidence.

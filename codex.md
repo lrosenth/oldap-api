@@ -1,20 +1,20 @@
 # OLDAP API Codex Context
 
-- API/library 1.2.13 are published and active on Home with the class-selection correction. The earlier ACL hypothesis was disproved; authorization and HTTP contracts remain unchanged. Exact artifact and successful Home verification are tracked in `doc/release-1.2.13-results.json`; Production remains 1.2.11.
+- API/library 1.2.13 are published and active on Home and Production with the class-selection correction. The earlier ACL hypothesis was disproved; authorization and HTTP contracts remain unchanged. Exact artifact, Home and Production verification are tracked in `doc/release-1.2.13-results.json`; Production KIMnet acceptance returned all 971 objects across 21 pages.
 
-- Production promotion of API/library 1.2.12 and frontend 0.1.63 failed KIMnet-filter acceptance at 971 candidates (>60 s loading); guarded rollback restored API/library 1.2.11 and frontend 0.1.62, with healthy services and unchanged timers/infrastructure. Home's five-candidate acceptance missed this scale issue. The subsequent isolated investigation identified class selection, corrected in 1.2.13; renewed Production acceptance remains pending. See `doc/release-1.2.12.md` and the coordinated setup report.
+- Production promotion of API/library 1.2.12 and frontend 0.1.63 failed KIMnet-filter acceptance at 971 candidates (>60 s loading); guarded rollback restored API/library 1.2.11 and frontend 0.1.62, with healthy services and unchanged timers/infrastructure. Home's five-candidate acceptance missed this scale issue. The subsequent isolated investigation identified class selection, corrected in 1.2.13; renewed Production acceptance passed on 1.2.13. See `doc/release-1.2.12.md` and the coordinated setup report.
 
-- Previous API/library 1.2.12 introduced candidate search; Home now uses 1.2.13 with unchanged FasnachtsPage0.1.63. Candidate-restricted search preserves permissions/count/page semantics. Third-party pins and Jena1.2.9 are unchanged; Production remains API/library1.2.11. Release and rollout evidence: `doc/release-1.2.12-results.json`.
+- Previous API/library 1.2.12 introduced candidate search; Home now uses 1.2.13 with unchanged FasnachtsPage0.1.63. Candidate-restricted search preserves permissions/count/page semantics. Third-party pins and Jena1.2.9 are unchanged; Production now uses API/library1.2.13. Release and rollout evidence: `doc/release-1.2.12-results.json`.
 
-- Local candidate-restricted search (2026-12-08): optional `resourceIris` narrows root candidates before existing ACL/filter/count/sort/page logic; empty means no matches, maximum 10,000. Coordinated API/library checkouts activated locally through the API-only restart; released to Home in1.2.12; Production remains unchanged. See `doc/search_resource_candidates.md`.
+- Local candidate-restricted search (2026-12-08): optional `resourceIris` narrows root candidates before existing ACL/filter/count/sort/page logic; empty means no matches, maximum 10,000. Coordinated API/library checkouts activated locally through the API-only restart; introduced in 1.2.12 and corrected in 1.2.13, now active on Home and Production. See `doc/search_resource_candidates.md`.
 
-- Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; Production continues to use the verified API/library 1.2.11 release. Image acceptance/publication evidence and deployment status are tracked in `doc/release-1.2.11.md`.
+- Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; Production retained the verified API/library 1.2.11 release until the accepted 1.2.13 promotion. Image acceptance/publication evidence and deployment status are tracked in `doc/release-1.2.11.md`.
 
 - Local updater authorization uses a private terminal-shell receipt and exact launchd postconditions instead of depending on `osascript` exit. Unresolved attempts block recovery before media shutdown; late receipts are resolved by ordinary rollback. See `doc/jena-local-development.md`.
 
 - API 1.2.10 requires oldaplib 1.2.9 or newer for reviewed returns of catalogue media to private staging. See [archive update and return contracts](doc/archive_update_boundary.md). Jena 1.2.6 supplies actor-bound transaction status for [staging folder inventory](doc/staging_folder_inventory.md).
 
-Home runs API/library 1.2.13; Production remains on 1.2.11. Both retain Java service 1.2.9. Production health, minimal optional-type model update and final no-change selections are verified; metadata reconciliation is a separate follow-on. See [current Home release evidence](doc/release-1.2.13-results.json) and `../oldap-setup/docs/production-kimnet-deployment-20261208.json`.
+Home and Production run API/library 1.2.13. Both retain Java service 1.2.9. Production health, minimal optional-type model update and final no-change selections are verified; metadata reconciliation is a separate follow-on. See [current release evidence](doc/release-1.2.13-results.json) and `../oldap-setup/docs/production-kimnet-deployment-20261208.json`.
 
 ## Purpose and current state
 
