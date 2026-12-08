@@ -7,7 +7,7 @@
   "git_pushed": true,
   "published": true,
   "home_deployed": true,
-  "production_changed": false,
+  "production_changed": true,
   "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261208-api-1.2.12-final",
   "fingerprint": "44dfc9553b965ba3b9a8a42d8e77120045bedaad73de6eb0bf727452b7cb2da3",
   "images": {
@@ -77,5 +77,48 @@
     },
     "measurement_scope": "3freshanonymousHomebrowsercontexts each; imagesblocked identically",
     "coordinated_receipt": "../../oldap-setup/docs/home-archive-paging-20261208-results.json"
+  },
+  "production_deployed": false,
+  "production_promotion": {
+    "outcome": "rolled_back",
+    "reason": "KIMnet filter remained loading beyond60seconds with971candidates; candidatepage query did not respond within browser test.",
+    "first_result_median_ms": {
+      "before": 8811.3,
+      "candidate": 886.7
+    },
+    "supplements_complete_median_ms": 8245.6,
+    "measurement_scope": "Three fresh anonymous contexts each, images blocked identically; excludes image delivery.",
+    "rollback": {
+      "versions": {
+        "api": "1.2.11",
+        "library": "1.2.11",
+        "health": {
+          "services": {
+            "jena": "reachable"
+          },
+          "status": "ok",
+          "version": "v1.2.11"
+        }
+      },
+      "all_original_image_references_restored": true,
+      "all_original_image_ids_restored": true,
+      "five_sibling_container_ids_unchanged": true,
+      "timer_properties_unchanged": true
+    },
+    "restored_browser": {
+      "version": "0.1.62",
+      "kimnetRows": 971,
+      "tabs": [
+        "Alle 2115",
+        "Medien 1144",
+        "Gegenst\u00e4nde 971",
+        "Anl\u00e4sse 0"
+      ],
+      "errors": [],
+      "bad": [],
+      "scope": "Anonymous Production only; externalimagesblocked; no contentwrites"
+    },
+    "coordinated_receipt": "../../oldap-setup/docs/production-archive-paging-20261208-results.json",
+    "next": "Confirm and fix candidate ACL query scaling locally with a representative disposable dataset before renewed Home acceptance."
   }
 }

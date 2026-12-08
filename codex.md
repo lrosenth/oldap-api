@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Production promotion of API/library 1.2.12 and frontend 0.1.63 failed KIMnet-filter acceptance at 971 candidates (>60 s loading); guarded rollback restored API/library 1.2.11 and frontend 0.1.62, with healthy services and unchanged timers/infrastructure. Home's five-candidate acceptance missed this scale issue. Diagnose the `resourceIris` ACL query path locally with a representative disposable fixture before retrying. See `doc/release-1.2.12.md` and the coordinated setup report.
+
 - API1.2.12 is published and verified on Home with oldaplib1.2.12 and FasnachtsPage0.1.63. Candidate-restricted search preserves permissions/count/page semantics. Third-party pins and Jena1.2.9 are unchanged; Production remains API/library1.2.11. Release and rollout evidence: `doc/release-1.2.12-results.json`.
 
 - Local candidate-restricted search (2026-12-08): optional `resourceIris` narrows root candidates before existing ACL/filter/count/sort/page logic; empty means no matches, maximum 10,000. Coordinated API/library checkouts activated locally through the API-only restart; released to Home in1.2.12; Production remains unchanged. See `doc/search_resource_candidates.md`.

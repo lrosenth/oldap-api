@@ -1,3 +1,9 @@
+### Update 2026-12-08 16:17
+- Decisions: Reject the authorized Production promotion after a scale-dependent KIMnet-filter regression; restore the prior accepted images through the guarded updater.
+- Implementation: Exact Home API/library 1.2.12 and frontend 0.1.63 images activated; unfiltered first-result median 8.8113→0.8867 s and navigation/mobile/detail-back passed, but 971-candidate filter remained loading beyond 60 s. Rollback restored API/library 1.2.11 and frontend 0.1.62; health, original image IDs, unchanged infrastructure/timers, final no-change plan and 971-object/1,144-media browser filter verified. Coordinated setup receipt records attempt and rollback.
+- Open: Reproduce and fix candidate ACL query scaling locally using ~1,000 candidates and permission/revocation tests; then repeat Home acceptance before Production.
+- Risks/Assumptions: The candidate branch disables the fast grant-extraction subquery, likely repeating ARQ grant scans; diagnosis is not yet benchmark-confirmed. Timings exclude image delivery. No data/model changes, imports or schedule changes occurred.
+
 ### Update 2026-12-08 12:44
 - Decisions: Complete the authorized Home-only archive paging release; leave Production and all data/model/scheduler state unchanged.
 - Implementation: API1.2.12/lib1.2.12 images accepted on AMD64/ARM64 with35 offline tests each and packaged Jena1.2.9 checks; third-party pins unchanged. Published digest78f287e0d277 and deployed with frontend0.1.63. Final no-op plan, health, stable infrastructure IDs and Home browser/count/pagination/KIMnet checks pass.

@@ -36,3 +36,18 @@ browser acceptance pass. Only API, identity and frontend containers changed;
 Jena/Redis and all other consumers retained their IDs. No imports, schedules,
 model changes or data migrations were started. Production remains unchanged.
 Coordinated deployment/rollback: `../../oldap-setup/docs/home-archive-paging-20261208.md`.
+
+Production promotion on 2026-12-08 failed functional acceptance: the unfiltered
+first page improved (median 8.8113 s to 0.8867 s), but the KIMnet filter found
+971 candidates and remained loading beyond 60 s. Home contained only five
+KIMnet examples and did not expose this scale-dependent query issue. A guarded
+rollback restored the prior API/library 1.2.11 and frontend 0.1.62 images.
+Health, original image references/IDs, five unchanged sibling container IDs,
+unchanged timers and a no-change plan are verified. The restored browser renders
+all 971 KIMnet objects and 1,144 media without JavaScript/content API errors.
+The `resourceIris` ACL branch disables the existing grant-extraction subquery;
+its partially-bound `rdf:reifies` triple pattern is a likely repeated-scan cause.
+Confirm and correct this locally with a representative disposable candidate
+fixture and permission regression checks before a new Home/Production release.
+See `../../oldap-setup/docs/production-archive-paging-20261208.md` for the final
+rollback outcome. No data/model changes or imports accompanied this attempt.
