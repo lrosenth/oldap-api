@@ -1,3 +1,9 @@
+### Update 2026-12-08 17:11
+- Decisions: Complete the authorized Home-only 1.2.13 release; keep Production and all data/model/scheduler state unchanged.
+- Implementation: Published exact AMD64/ARM64 images after 88 offline tests each, corrected helper SHA/dependency parity and packaged disposable Jena acceptance. Home runs API/library 1.2.13 at index 0e0cf1db15a8; only API/identity replaced. Health, six retained sibling IDs, timer equality and final no-op plan pass. Browser pagination/detail-back/mobile/KIMnet checks pass; read-only 1,200-ID request returns five existing rows/count (median 303.1 ms), with no inserted data. Release receipts capture immutable artifacts and rollback evidence.
+- Open: User Home review before any separately requested Production rollout.
+- Risks/Assumptions: Home contains five actual KIMnet objects; 1,195 missing IDs test request size, while the disposable fixture covers 1,200 readable objects and permissions. Browser first-result median 461.8→486 ms, supplements 1,517.3→794.7 ms with images blocked. No native environment install/restart.
+
 ### Update 2026-12-08 16:59
 - Decisions: Release API 1.2.13 with oldaplib 1.2.13 for Home only; retain third-party pins, Jena and all other consumers.
 - Implementation: Align package/runtime/OpenAPI versions and library minimum with the measured class-selection fix. Existing candidate HTTP/authorization contracts are unchanged; document local 1,200-candidate acceptance and superseded ACL hypothesis.

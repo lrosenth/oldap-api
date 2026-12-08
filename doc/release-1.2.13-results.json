@@ -1,0 +1,260 @@
+{
+  "version": "1.2.13",
+  "library_version": "1.2.13",
+  "source_commit": "3bcb115a3913ceda7d45b9827d6275dad88c92f0",
+  "library_snapshot_commit": "998853c33ee360e3918d5b9442e2b3bdc21c7310",
+  "git_tag": "v1.2.13",
+  "git_pushed": true,
+  "published": true,
+  "home_deployed": true,
+  "production_changed": false,
+  "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261208-api-1.2.13-final",
+  "fingerprint": "38ec0aa6064ba9fcbedbe463e5d8c99e36b3b081d70e1cf6a00a5f7a4158010a",
+  "images": {
+    "amd64": {
+      "id": "sha256:8910b5d45fc494fc405cdc074653ac3835643de3a9b031e1cb7ced3c85c633b6",
+      "reference": "lrosenth/oldap-api:v1.2.13-amd64"
+    },
+    "arm64": {
+      "id": "sha256:d18b7bf3f0283d2ddabfd023e967fe51eced3cd47c344ad2e04f5e4ff1a85fcd",
+      "reference": "lrosenth/oldap-api:v1.2.13-arm64"
+    }
+  },
+  "artifacts": {},
+  "verification": {
+    "exact_image_offline_tests_each_architecture": 88,
+    "helper_sha256_verified": true,
+    "third_party_dependencies": "Identical to accepted1.2.12 on both architectures",
+    "openapi": "passed",
+    "poetry_check_lock": "passed",
+    "lock_delta": "oldaplib version/hashes and content hash only",
+    "packaged_jena": "AMD64 and ARM64 transaction, identity, network isolation and coordinated restart checks passed against disposable Jena1.2.9",
+    "native_environment": "No installation or restart",
+    "library_published_wheel": "77 tests passed, including1200candidate native/Flask scale and permissions"
+  },
+  "acceptance_log_sha256": "aed4b3e8a73dbbc66b7b65cbbe4f6991ac53a8441391d4653b35d9532488186a",
+  "registry_publication": {
+    "oldap-api": {
+      "digest": "sha256:0e0cf1db15a8dea2f440b48f64989133c39daa9c03dafbf8a710ec24bc8f5271",
+      "platform_manifests": [
+        "lrosenth/oldap-api@sha256:8910b5d45fc494fc405cdc074653ac3835643de3a9b031e1cb7ced3c85c633b6",
+        "lrosenth/oldap-api@sha256:d18b7bf3f0283d2ddabfd023e967fe51eced3cd47c344ad2e04f5e4ff1a85fcd"
+      ],
+      "reference": "lrosenth/oldap-api:v1.2.13"
+    }
+  },
+  "protected_registry_tags_unchanged": true,
+  "home_verification": {
+    "versions": {
+      "api": "1.2.13",
+      "library": "1.2.13",
+      "health": {
+        "services": {
+          "jena": "reachable"
+        },
+        "status": "ok",
+        "version": "v1.2.13"
+      }
+    },
+    "changed_containers": [
+      "oldap-api",
+      "compose-oldap-jena-identity-1"
+    ],
+    "unchanged_containers": [
+      "fasnachts-page",
+      "compose-oldap-jena-1",
+      "oldap-app",
+      "compose-salsah-2-1",
+      "caddy",
+      "redis"
+    ],
+    "timer_state_unchanged": true,
+    "running_container_set_unchanged": true,
+    "selected_api_index": "lrosenth/oldap-api@sha256:0e0cf1db15a8dea2f440b48f64989133c39daa9c03dafbf8a710ec24bc8f5271",
+    "final_plan": "no changes",
+    "browser": {
+      "version": "0.1.63",
+      "firstPageRows": 48,
+      "lastPageRows": 43,
+      "pagesDisjoint": true,
+      "detailBackRestored": true,
+      "pageOneStable": true,
+      "noDoubleArrows": true,
+      "layouts": [
+        {
+          "viewport": 1440,
+          "width": 980,
+          "scroll": 980,
+          "buttons": [
+            {
+              "left": 654,
+              "right": 698,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 706,
+              "right": 750,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 754,
+              "right": 798,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 802,
+              "right": 846,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 870,
+              "right": 914,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 922,
+              "right": 966,
+              "width": 44,
+              "height": 44
+            }
+          ]
+        },
+        {
+          "viewport": 390,
+          "width": 342,
+          "scroll": 342,
+          "buttons": [
+            {
+              "left": 24,
+              "right": 68,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 95,
+              "right": 139,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 141,
+              "right": 185,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 187,
+              "right": 231,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 251,
+              "right": 295,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 322,
+              "right": 366,
+              "width": 44,
+              "height": 44
+            }
+          ]
+        },
+        {
+          "viewport": 320,
+          "width": 272,
+          "scroll": 272,
+          "buttons": [
+            {
+              "left": 24,
+              "right": 68,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 60,
+              "right": 104,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 106,
+              "right": 150,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 152,
+              "right": 196,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 216,
+              "right": 260,
+              "width": 44,
+              "height": 44
+            },
+            {
+              "left": 252,
+              "right": 296,
+              "width": 44,
+              "height": 44
+            }
+          ]
+        }
+      ],
+      "kimnetRows": 5,
+      "tabs": [
+        "Alle 12",
+        "Medien 7",
+        "Gegenst\u00e4nde 5",
+        "Anl\u00e4sse 0"
+      ],
+      "errors": [],
+      "bad": [],
+      "scope": "Anonymous Home only; externalimagesblocked; no contentwrites"
+    },
+    "measurements": {
+      "scope": "Three fresh anonymous Home browser contexts before/after; images blocked identically, not image delivery time.",
+      "before": {
+        "ready": 461.79999999701977,
+        "complete": 1517.2999999970198,
+        "images": 8
+      },
+      "after": {
+        "ready": 486,
+        "complete": 794.6999999955297,
+        "images": 8
+      },
+      "counts_unchanged": true,
+      "tabs": [
+        "Alle 1115",
+        "Medien 673",
+        "Gegenst\u00e4nde 427",
+        "Anl\u00e4sse 15"
+      ],
+      "errors": []
+    },
+    "large_candidate_request": {
+      "candidateCount": 1200,
+      "matchingRows": 5,
+      "correctCount": true,
+      "pageTimingsMs": [
+        303.11791700000003,
+        271.13579100000015,
+        392.40650000000005
+      ],
+      "scope": "Home anonymous read-only query; five existing Kimnet candidates plus synthetic nonexistent IRIs; no inserted records"
+    },
+    "coordinated_receipt": "../../oldap-setup/docs/home-candidate-fix-20261208-results.json"
+  },
+  "verified_at": "2026-12-08T17:11:41.233240+01:00"
+}
