@@ -1,3 +1,27 @@
+### Update 2026-12-08 12:29
+- Decisions: Prepare API1.2.12 with oldaplib1.2.12 for the authorized Home-only archive paging rollout; retain third-party pins and Java1.2.9.
+- Implementation: Align package/runtime/OpenAPI versions and minimum library requirement; document candidate-search behavior and release verification.15 isolated parser tests pass; prior disposable Jena authorization/count/page acceptance retained.
+- Open: Lock/wheel/image verification, publication and coordinated Home activation.
+- Risks/Assumptions: No native environment installation, database/model migration, Home import or Production mutation. Production release remains1.2.11.
+
+### Update 2026-12-08 12:05
+- Decisions: Activate the coordinated archive paging changes only in the native local development environment.
+- Implementation: Documented API-only make restart loads checkout API and existing editable sibling library; Jena/Redis/media retained. Frontend integration uses candidate paging with current permission checks; matched local browser and disposable Jena acceptance recorded in ../FasnachtsPage/docs/archive-overview-paging.md.
+- Open: User local visual acceptance; no Home/Production rollout or package publication authorized in this task.
+- Risks/Assumptions: No dependency installation, configured-data mutation or full service updater. Cross-request offset paging is not a snapshot transaction.
+
+### Update 2026-12-08 11:58
+- Decisions: Verify candidate restriction against real disposable Jena, not query text alone.
+- Implementation: Two socket-free Jena 6.3.0 tests pass for library and Flask route: mixed ACL/foreign/wrong-class/missing candidates, multivalued distinct pages, counts, empty sets, resource-grant and reader-role revocation. Receipt: ../oldaplib/docs/search-resource-candidates-acceptance.json.
+- Open: Frontend integration and local performance comparison remain coordinated work.
+- Risks/Assumptions: Owned temporary TDB only; Java subprocesses exited. Actual runtime is available OpenJDK 27.0.1.1. No native/Home/Production services or data changed; cross-request snapshot consistency is not promised.
+
+### Update 2026-12-08 11:53
+- Decisions: Expose generic candidate-restricted paging through the existing structured-search contract.
+- Implementation: POST search accepts resourceIris with shared library validation; null/GET/invalid/oversized inputs fail, empty lists remain match-none. OpenAPI updated; 15 new isolated parser tests and 4 existing parser regressions pass.
+- Open: Coordinated frontend paging and disposable service acceptance; see doc/search_resource_candidates.md.
+- Risks/Assumptions: Source-only local change; no service restart, package/version change, release, Home or Production mutation. Candidate snapshots are reauthorized per read, not shared transactional snapshots.
+
 ### Update 2026-12-08 00:41
 - Decisions: Record the authorized Production promotion of the already accepted release without changing package versions or release artifacts.
 - Implementation: Recorded accepted Production API/identity 1.2.11 with library 1.2.11, HTTP 200/ready Jena and unchanged final image plan. Java/Redis container identities were preserved. Coordinated evidence: ../oldap-setup/docs/production-kimnet-deployment-20261208.json.

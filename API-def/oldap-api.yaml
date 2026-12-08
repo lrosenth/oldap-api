@@ -5,7 +5,7 @@ jsonSchemaDialect: "https://spec.openapis.org/oas/3.1/dialect/base"
 info:
   title: OLDAP-API
   description: RESTful API for oldap
-  version: 1.2.11
+  version: 1.2.12
 servers:
 - url: http://127.0.0.1:5000
   description: local server...
@@ -4057,6 +4057,13 @@ paths:
                   type: string
                   description: Restrict the search to the given resource class
                   pattern: ^([A-Za-z_][A-Za-z0-9:_-]*:)?[A-Za-z_][A-Za-z0-9:_-]*$
+                resourceIris:
+                  type: array
+                  maxItems: 10000
+                  items:
+                    type: string
+                    minLength: 1
+                  description: Optional root resource IRIs or QNames. Narrows candidates before ordinary permissions, filters, counts, sorting and paging; never grants access. Empty array matches nothing. POST only; null is invalid.
                 annotationFilter:
                   type: array
                   description: Conjunctive same-reifier groups. Requires resClass (or class route) and RDF 1.2. POST only.
@@ -4297,6 +4304,13 @@ paths:
                   type: string
                   description: Legacy name for ftField. Expects a Lucene field name/NCName, not a QName.
                   pattern: ^[A-Za-z_][A-Za-z0-9_.-]*$
+                resourceIris:
+                  type: array
+                  maxItems: 10000
+                  items:
+                    type: string
+                    minLength: 1
+                  description: Optional root resource IRIs or QNames. Narrows candidates before ordinary permissions, filters, counts, sorting and paging; never grants access. Empty array matches nothing. POST only; null is invalid.
                 annotationFilter:
                   type: array
                   description: Conjunctive same-reifier groups. Requires resClass (or class route) and RDF 1.2. POST only.

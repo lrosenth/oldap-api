@@ -38,7 +38,7 @@ from oldaplib.src.helpers.oldaperror import OldapError, OldapErrorValue, OldapEr
 from oldaplib.src.helpers.langstring import LangString
 from oldaplib.src.objectfactory import CompOp, FTSearchFilter, HLSearchFilter, LogicOp, ResourceInstance, \
     ResourceInstanceFactory, ResourceReadResult, SearchFilter, SortBy, SortDir, SortKind, convert2datatype
-from oldaplib.src.objectfactory import resource_class_is_or_extends
+from oldaplib.src.objectfactory import resource_class_is_or_extends, normalize_search_resource_iris
 from oldaplib.src.resource_transaction import resource_transaction, archive_policy_for
 from oldaplib.src.mutation_gate import archive_coordination_enabled, MutationGateUnavailable
 from oldaplib.src.archive_policy import ArchiveConflict
@@ -708,7 +708,7 @@ def parse_text_search_request(resclass: str | None = None,
                               allow_search_fulltext: bool = False) -> tuple[dict[str, Any] | None, tuple[Any, int] | None]:
     known_fields = {
         "q", "searchString", "ftField", "ftProperty", "resClass", "resclass", "includeProperties", "filter", "ftfilter", "hlfilter",
-        "countOnly", "sortBy", "sortBy[]", "limit", "offset", "annotationFilter", "includeAnnotations",
+        "countOnly", "sortBy", "sortBy[]", "limit", "offset", "annotationFilter", "includeAnnotations", "resourceIris",
     }
 
     if request.method == "POST":
@@ -721,9 +721,12 @@ def parse_text_search_request(resclass: str | None = None,
         if unknown_field:
             return None, (jsonify({"message": f"The Field/s {unknown_field} is/are not used to search for an instance. Usable are {known_fields}. Aborted operation"}), 400)
 
+        if 'resourceIris' in data and data['resourceIris'] is None:
+            return None, (jsonify({"message": "resourceIris must be an array, not null."}), 400)
         if 'annotationFilter' in data and data['annotationFilter'] is None:
             return None, (jsonify({"message": "annotationFilter must be an array, not null."}), 400)
         raw = {
+            "resource_iris": data.get("resourceIris"),
             "annotation_filter": data.get("annotationFilter"),
             "include_annotations": data.get("includeAnnotations", False),
             "search_string": data.get("q", data.get("searchString", None)),
@@ -739,6 +742,8 @@ def parse_text_search_request(resclass: str | None = None,
             "offset": data.get("offset", None),
         }
     else:
+        if 'resourceIris' in request.args:
+            return None, (jsonify({"message": "resourceIris requires POST /data/search."}), 400)
         if 'annotationFilter' in request.args or 'includeAnnotations' in request.args:
             return None, (jsonify({"message": "Annotation search options require POST /data/search."}), 400)
         if request.args:
@@ -749,6 +754,7 @@ def parse_text_search_request(resclass: str | None = None,
             return None, (jsonify({"message": f"The Field/s {unknown_field} is/are not used to search for an instance. Usable are {known_fields}. Aborted operation"}), 400)
 
         raw = {
+            "resource_iris": None,
             "annotation_filter": None,
             "include_annotations": False,
             "search_string": request.args.get("q", request.args.get("searchString", None)),
@@ -767,7 +773,7 @@ def parse_text_search_request(resclass: str | None = None,
     if allow_search_fulltext:
         if not raw["search_string"]:
             return None, (jsonify({"message": "No search string provided"}), 400)
-        if any([raw["ft_field"], raw["include_properties"], raw["filter"], raw["ftfilter"], raw["hlfilter"], raw["annotation_filter"], raw["include_annotations"]]):
+        if raw["resource_iris"] is not None or any([raw["ft_field"], raw["include_properties"], raw["filter"], raw["ftfilter"], raw["hlfilter"], raw["annotation_filter"], raw["include_annotations"]]):
             return None, (jsonify({"message": "Structured search options require /data/search."}), 400)
 
     try:
@@ -776,6 +782,8 @@ def parse_text_search_request(resclass: str | None = None,
             'searchstr': str(raw["search_string"]).lower() if raw["search_string"] else None,
             'use_search_fulltext': False,
         }
+        if raw['resource_iris'] is not None:
+            params['resourceIris'] = normalize_search_resource_iris(raw['resource_iris'])
         if not isinstance(raw['include_annotations'], bool):
             raise OldapErrorValue('includeAnnotations must be boolean.')
         if raw['include_annotations']:
@@ -824,10 +832,10 @@ def parse_text_search_request(resclass: str | None = None,
     except (ValueError, OldapErrorValue, OldapError) as error:
         return None, (jsonify({"message": str(error)}), 400)
 
-    if not params['use_search_fulltext'] and not any([
+    if not params['use_search_fulltext'] and 'resourceIris' not in params and not any([
         params.get('resClass'), params.get('filter'), params.get('ftfilter'), params.get('hlfilter')
     ]):
-        return None, (jsonify({"message": "Search without filters requires resClass, filter, ftfilter or hlfilter."}), 400)
+        return None, (jsonify({"message": "Search without filters requires resClass, resourceIris, filter, ftfilter or hlfilter."}), 400)
 
     return params, None
 

@@ -1,5 +1,9 @@
 # OLDAP API Codex Context
 
+- API1.2.12 release preparation: candidate-restricted search requires published oldaplib1.2.12; third-party lock pins retained. Coordinated Home-first rollout with FasnachtsPage0.1.63; Production remains unchanged. Evidence: `doc/release-1.2.12.md`.
+
+- Local candidate-restricted search (2026-12-08): optional `resourceIris` narrows root candidates before existing ACL/filter/count/sort/page logic; empty means no matches, maximum 10,000. Coordinated API/library checkouts activated locally through the API-only restart; not released to Home/Production. See `doc/search_resource_candidates.md`.
+
 - Published API 1.2.11 release consumes oldaplib 1.2.11 optional-property validation and includes bounded local updater authorization. Accepted third-party pins are retained; Home and Production API/library 1.2.11 are active and verified. Image acceptance/publication evidence and deployment status are tracked in `doc/release-1.2.11.md`.
 
 - Local updater authorization uses a private terminal-shell receipt and exact launchd postconditions instead of depending on `osascript` exit. Unresolved attempts block recovery before media shutdown; late receipts are resolved by ordinary rollback. See `doc/jena-local-development.md`.

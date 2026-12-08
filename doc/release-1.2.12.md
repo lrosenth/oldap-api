@@ -1,0 +1,26 @@
+# API 1.2.12
+
+Adds optional `resourceIris` to both structured-search POST routes for paged
+archive candidate queries. Candidate restriction precedes ordinary authorization,
+filters, counting, sorting and paging. Empty arrays match nothing; invalid,
+unsafe or oversized arrays are rejected. The matching oldaplib1.2.12 is required.
+No database/model migration or Java implementation change is involved.
+
+The release is coordinated with FasnachtsPage0.1.63 for Home first. Production
+remains on its existing images. Third-party package constraints are retained from
+the accepted1.2.11 API image. Frozen wheel-only AMD64/ARM64 builds and packaged
+Jena1.2.9 acceptance use disposable fixtures, never installed databases.
+
+Local verification includes15 candidate parser tests and the library's real
+socket-free Jena acceptance for authorization, resource/reader-role revocation,
+counts and distinct-resource pages. The local archive first-result median improved
+from2.148s to0.341s on the matched427-object/15-event/673-media fixture. This is not
+a forecast for Home/Production performance. Frontend behavior and measurement
+limits: `../../FasnachtsPage/docs/archive-overview-paging.md`.
+
+Poetry check/build, OpenAPI validation and35 network-blocked exact-wheel tests
+pass. The lock changes only oldaplib1.2.11→1.2.12 and its hashes.
+
+Build, exact-wheel/image acceptance, publication and Home activation are recorded
+in `release-1.2.12-results.json` when completed. No import or schedule activation
+is part of this release.
