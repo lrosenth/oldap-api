@@ -24,3 +24,8 @@ pass. The lock changes only oldaplib1.2.11→1.2.12 and its hashes.
 Build, exact-wheel/image acceptance, publication and Home activation are recorded
 in `release-1.2.12-results.json` when completed. No import or schedule activation
 is part of this release.
+
+The exact AMD64 andARM64 images are published after35 offline tests per image,
+third-party dependency parity, and packaged disposable Jena1.2.9 transaction,
+identity, network-isolation and restart acceptance. Version tags and the
+multiarch index are published; latest is unchanged. Home activation follows.

@@ -1,0 +1,50 @@
+{
+  "version": "1.2.12",
+  "library_version": "1.2.12",
+  "source_commit": "0c03644a4332a0215ab299d6faed15e37e257cdf",
+  "library_source_commit": "5905456ff2e88fd8e1c604b6cbfd9f225776e5db",
+  "git_tag": "v1.2.12",
+  "git_pushed": true,
+  "published": true,
+  "home_deployed": false,
+  "production_changed": false,
+  "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261208-api-1.2.12-final",
+  "fingerprint": "44dfc9553b965ba3b9a8a42d8e77120045bedaad73de6eb0bf727452b7cb2da3",
+  "images": {
+    "amd64": {
+      "id": "sha256:96ec2ab8c743202e2bbe0b2c1f8cc1c0a92bb1a406e7824b4bba66da41512945",
+      "reference": "lrosenth/oldap-api:v1.2.12-amd64"
+    },
+    "arm64": {
+      "id": "sha256:f6d4475cc0aa6522c628a2a879c0df1c9bfef6edb2188eb62fd13afef9bf556b",
+      "reference": "lrosenth/oldap-api:v1.2.12-arm64"
+    }
+  },
+  "artifacts": {
+    "oldaplib-1.2.12-py3-none-any.whl": "d327355d172484e79776628ac73d314bbcbe55058059646cb4efcd14e3195f1f",
+    "oldap_api-1.2.12-py3-none-any.whl": "0a9e44ca8815dd0b24ac827aae92a863b6c49c6487680183ddb55864fc7fe831"
+  },
+  "verification": {
+    "exact_image_offline_tests_each_architecture": 35,
+    "third_party_dependencies": "Identical to accepted1.2.11 for botharchitectures; onlyOLDAPwheelrefs differ",
+    "openapi": "passed",
+    "poetry_check_lock": "passed",
+    "lock_delta": "oldaplibversion/hashes andcontenthashonly",
+    "packaged_jena": "AMD64 andARM64 transaction/identity/network-isolation/coordinated-restart acceptance passed against disposableJena1.2.9",
+    "native_environment": "Noinstallation orrestart duringreleaseacceptance",
+    "prior_candidate_authorization": "2socket-free disposableJena cases; includesresourceandrole revocation"
+  },
+  "acceptance_log_sha256": "1d93e726d97183b23002b491d7508fc50ae17863145e399daad2ca0f85cf2a08",
+  "verified_at": "2026-12-08T12:41:30.862817+01:00",
+  "registry_publication": {
+    "oldap-api": {
+      "digest": "sha256:78f287e0d27722e288b62d578f3611d82d84865d41dfc8a1858a3df389439c8f",
+      "platform_manifests": [
+        "lrosenth/oldap-api@sha256:96ec2ab8c743202e2bbe0b2c1f8cc1c0a92bb1a406e7824b4bba66da41512945",
+        "lrosenth/oldap-api@sha256:f6d4475cc0aa6522c628a2a879c0df1c9bfef6edb2188eb62fd13afef9bf556b"
+      ],
+      "reference": "lrosenth/oldap-api:v1.2.12"
+    }
+  },
+  "protected_registry_tags_unchanged": true
+}
