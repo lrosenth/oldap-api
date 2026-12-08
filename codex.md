@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- API 1.2.13 preparation consumes oldaplib 1.2.13 class-selection correction for Home. The earlier ACL hypothesis was disproved; authorization and HTTP contracts remain unchanged. Exact artifact and Home verification are tracked in `doc/release-1.2.13-results.json`; Production remains 1.2.11.
+
 - Production promotion of API/library 1.2.12 and frontend 0.1.63 failed KIMnet-filter acceptance at 971 candidates (>60 s loading); guarded rollback restored API/library 1.2.11 and frontend 0.1.62, with healthy services and unchanged timers/infrastructure. Home's five-candidate acceptance missed this scale issue. Diagnose the `resourceIris` ACL query path locally with a representative disposable fixture before retrying. See `doc/release-1.2.12.md` and the coordinated setup report.
 
 - API1.2.12 is published and verified on Home with oldaplib1.2.12 and FasnachtsPage0.1.63. Candidate-restricted search preserves permissions/count/page semantics. Third-party pins and Jena1.2.9 are unchanged; Production remains API/library1.2.11. Release and rollout evidence: `doc/release-1.2.12-results.json`.

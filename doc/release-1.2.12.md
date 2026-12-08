@@ -51,3 +51,7 @@ Confirm and correct this locally with a representative disposable candidate
 fixture and permission regression checks before a new Home/Production release.
 See `../../oldap-setup/docs/production-archive-paging-20261208.md` for the final
 rollback outcome. No data/model changes or imports accompanied this attempt.
+
+The subsequent controlled investigation disproved the initial ACL hypothesis.
+The class-selection helper was the measured bottleneck; API/library 1.2.13
+contains its correction. See `release-1.2.13.md`.

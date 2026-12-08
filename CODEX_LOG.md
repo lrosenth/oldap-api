@@ -1,3 +1,9 @@
+### Update 2026-12-08 16:59
+- Decisions: Release API 1.2.13 with oldaplib 1.2.13 for Home only; retain third-party pins, Jena and all other consumers.
+- Implementation: Align package/runtime/OpenAPI versions and library minimum with the measured class-selection fix. Existing candidate HTTP/authorization contracts are unchanged; document local 1,200-candidate acceptance and superseded ACL hypothesis.
+- Open: Verify lock/wheels and both image architectures, publish, then activate and check Home. Production remains on API/library 1.2.11.
+- Risks/Assumptions: No native environment install, data/model changes, import or schedule activation. Synthetic measurements do not predict full browser performance.
+
 ### Update 2026-12-08 16:17
 - Decisions: Reject the authorized Production promotion after a scale-dependent KIMnet-filter regression; restore the prior accepted images through the guarded updater.
 - Implementation: Exact Home API/library 1.2.12 and frontend 0.1.63 images activated; unfiltered first-result median 8.8113→0.8867 s and navigation/mobile/detail-back passed, but 971-candidate filter remained loading beyond 60 s. Rollback restored API/library 1.2.11 and frontend 0.1.62; health, original image IDs, unchanged infrastructure/timers, final no-change plan and 971-object/1,144-media browser filter verified. Coordinated setup receipt records attempt and rollback.
