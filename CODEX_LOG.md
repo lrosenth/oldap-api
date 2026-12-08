@@ -1,3 +1,9 @@
+### Update 2026-12-08 12:44
+- Decisions: Complete the authorized Home-only archive paging release; leave Production and all data/model/scheduler state unchanged.
+- Implementation: API1.2.12/lib1.2.12 images accepted on AMD64/ARM64 with35 offline tests each and packaged Jena1.2.9 checks; third-party pins unchanged. Published digest78f287e0d277 and deployed with frontend0.1.63. Final no-op plan, health, stable infrastructure IDs and Home browser/count/pagination/KIMnet checks pass.
+- Open: User Home review; any Production promotion is a separate request.
+- Risks/Assumptions: Home first-result median1.9305→0.6159s from3freshcontexts with externalimagesblocked; no Production extrapolation. Native services unchanged during packaging; temporary Docker acceptance resources removed.
+
 ### Update 2026-12-08 12:29
 - Decisions: Prepare API1.2.12 with oldaplib1.2.12 for the authorized Home-only archive paging rollout; retain third-party pins and Java1.2.9.
 - Implementation: Align package/runtime/OpenAPI versions and minimum library requirement; document candidate-search behavior and release verification.15 isolated parser tests pass; prior disposable Jena authorization/count/page acceptance retained.

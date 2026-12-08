@@ -6,7 +6,7 @@
   "git_tag": "v1.2.12",
   "git_pushed": true,
   "published": true,
-  "home_deployed": false,
+  "home_deployed": true,
   "production_changed": false,
   "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261208-api-1.2.12-final",
   "fingerprint": "44dfc9553b965ba3b9a8a42d8e77120045bedaad73de6eb0bf727452b7cb2da3",
@@ -46,5 +46,36 @@
       "reference": "lrosenth/oldap-api:v1.2.12"
     }
   },
-  "protected_registry_tags_unchanged": true
+  "protected_registry_tags_unchanged": true,
+  "home_verification": {
+    "versions": {
+      "api": "1.2.12",
+      "library": "1.2.12",
+      "health": {
+        "status": "ok"
+      },
+      "jena": "ready"
+    },
+    "changed_containers": [
+      "fasnachts-page",
+      "oldap-api",
+      "compose-oldap-jena-identity-1"
+    ],
+    "unchanged_containers": [
+      "compose-oldap-jena-1",
+      "oldap-app",
+      "compose-salsah-2-1",
+      "caddy",
+      "redis"
+    ],
+    "timer_state_unchanged": true,
+    "running_container_set_unchanged": true,
+    "browser": "48-row pages, stable counts and pagination/detail-back, Kimnet5objects/7media, mobile320/390px; no JavaScript/contentAPI errors",
+    "first_result_median_ms": {
+      "before": 1930.5,
+      "after": 615.9
+    },
+    "measurement_scope": "3freshanonymousHomebrowsercontexts each; imagesblocked identically",
+    "coordinated_receipt": "../../oldap-setup/docs/home-archive-paging-20261208.json"
+  }
 }

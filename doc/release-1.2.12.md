@@ -28,4 +28,11 @@ is part of this release.
 The exact AMD64 andARM64 images are published after35 offline tests per image,
 third-party dependency parity, and packaged disposable Jena1.2.9 transaction,
 identity, network-isolation and restart acceptance. Version tags and the
-multiarch index are published; latest is unchanged. Home activation follows.
+multiarch index are published; latest is unchanged. Home activation is verified.
+
+Home now runs the exact accepted API1.2.12 index with library1.2.12 and
+FasnachtsPage0.1.63. Final image planning is a no-op; API/Jena health and public
+browser acceptance pass. Only API, identity and frontend containers changed;
+Jena/Redis and all other consumers retained their IDs. No imports, schedules,
+model changes or data migrations were started. Production remains unchanged.
+Coordinated deployment/rollback: `../../oldap-setup/docs/home-archive-paging-20261208.md`.
