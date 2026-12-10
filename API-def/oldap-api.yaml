@@ -5100,6 +5100,53 @@ paths:
         "503":
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /archive/{project}/catalogue-image/{instiri}:
+    post:
+      summary: Catalogue one local library image in place
+      description: >
+        Atomically attaches the image to an archive unit, validates target metadata and preserves
+        its IRI and binary identity. Existing public access is retained at its original read
+        level (at most DATA_VIEW) through publication authorization; private images stay private.
+        Archive object/event relations and custom role grants are outside this operation.
+      security:
+        - AccessToken: []
+      parameters:
+        - {name: project, in: path, required: true, schema: {type: string}}
+        - {name: instiri, in: path, required: true, schema: {type: string, format: iri}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [archiveUnitIri, expectedModificationDate, expectedSourceClass, targetClass, draftStatus, properties]
+              properties:
+                archiveUnitIri: {type: string}
+                expectedSourceClass: {type: string}
+                targetClass: {type: string}
+                draftStatus: {type: string}
+                expectedModificationDate: {type: string, format: date-time}
+                properties: {type: object, additionalProperties: true}
+      responses:
+        "200":
+          description: The committed catalogue image
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [iri, resourceClass]
+                properties:
+                  iri: {type: string}
+                  resourceClass: {type: string}
+        "400": {description: "Invalid request, image, archive unit or metadata"}
+        "401": {description: Authentication required}
+        "403": {description: "Required editing, publication or resource permission is missing"}
+        "404": {description: Resource not found}
+        "409": {description: Source changed since the editor was opened}
+        "413": {description: Request exceeds 256 KiB}
+        "503": {description: Configuration or coordination unavailable}
+
   /data/{project}/{instiri}/transform:
     post:
       summary: Atomically transform an instance to another resource class while keeping its IRI

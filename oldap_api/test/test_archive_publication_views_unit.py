@@ -62,6 +62,23 @@ class PublicationViewsTest(unittest.TestCase):
             service.apply.call_args.args[1], "00000000-0000-4000-8000-000000000001"
         )
 
+    def test_catalogue_forwards_checked_model_and_metadata(self):
+        service = MagicMock()
+        service.catalogue_image.return_value = {"iri": "urn:test:image", "resourceClass": "fasnacht:ArchiveMediaObject"}
+        path = "/archive/fasnacht/catalogue-image/urn:test:image"
+        body = {"archiveUnitIri": "urn:test:unit", "expectedModificationDate": "2026-12-10T09:00:00Z",
+                "expectedSourceClass": "fasnacht:MediaLibraryObject", "targetClass": "fasnacht:ArchiveMediaObject",
+                "draftStatus": "urn:test:in-progress", "properties": {"schema:name": ["Picture@en"]}}
+        with patch.object(views, "publication_service", return_value=service):
+            self.assertEqual(self.client.post(path, json=body).status_code, 200)
+            self.assertEqual(service.catalogue_image.call_args.args[:2], ("urn:test:image", "urn:test:unit"))
+            self.assertEqual(service.catalogue_image.call_args.args[3], body["properties"])
+            self.assertEqual(service.catalogue_image.call_args.kwargs["source_class"], "fasnacht:MediaLibraryObject")
+            for invalid in ({**body, "attachedToRole": {}}, {**body, "expectedModificationDate": "yesterday"},
+                            {**body, "properties": []}):
+                self.assertEqual(self.client.post(path, json=invalid).status_code, 400)
+            self.assertEqual(service.catalogue_image.call_count, 1)
+
     def test_denied_dependencies_do_not_disclose_identity(self):
         service = MagicMock()
         service.preview.side_effect = OldapErrorNoPermission("urn:secret:item")
@@ -84,6 +101,10 @@ class PublicationViewsTest(unittest.TestCase):
 
         app = factory()
         adapter = app.url_map.bind("localhost")
+        for iri in ("fasnacht:Image", "http://museum.example/pictures/1"):
+            path = "/archive/fasnacht/catalogue-image/" + iri
+            self.assertEqual(adapter.match(path, method="POST")[0], "archive_publication.catalogue_image")
+            self.assertEqual(app.test_client().post(path).status_code, 401)
         for suffix, method, endpoint in [
             ("capabilities", "GET", "capabilities"),
             ("preview", "POST", "preview"),

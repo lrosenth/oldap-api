@@ -22,3 +22,13 @@ frontends and all direct-library writers before opt-in. The 0.7.18 published lib
 does not provide the new service. See the sibling FasnachtsPage
 `docs/permissions/archive-roles.md` for role semantics and coordinated release steps.
 No policy activation or ontology migration accompanies this source change.
+
+## Cataloguing a library image
+
+POST `/archive/{project}/catalogue-image/{instiri}` with the source IRI as a URL-encoded
+path parameter. Supply `archiveUnitIri`, `expectedModificationDate` from the source read,
+`expectedSourceClass`, `targetClass`, an unpublished `draftStatus` IRI and editable
+`properties` keyed by QName. The service returns `{iri, resourceClass}` after commit.
+It checks editor and resource permissions, retains existing public visibility through
+the publication command, and rejects stale or incompatible transfers. The same image
+can be catalogued once. After a lost response, reload the source by IRI to check its class.

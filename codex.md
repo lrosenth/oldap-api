@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Local source addition: POST /archive/{project}/catalogue-image/{instiri} transfers an image to the configured archive and retains prior read access. The implementation requires the matching oldaplib with ArchivePublication.catalogue_image. See doc/archive_publication.md.
+
 - API/library 1.2.13 are published and active on Home and Production with the class-selection correction. The earlier ACL hypothesis was disproved; authorization and HTTP contracts remain unchanged. Exact artifact, Home and Production verification are tracked in `doc/release-1.2.13-results.json`; Production KIMnet acceptance returned all 971 objects across 21 pages.
 
 - Production promotion of API/library 1.2.12 and frontend 0.1.63 failed KIMnet-filter acceptance at 971 candidates (>60 s loading); guarded rollback restored API/library 1.2.11 and frontend 0.1.62, with healthy services and unchanged timers/infrastructure. Home's five-candidate acceptance missed this scale issue. The subsequent isolated investigation identified class selection, corrected in 1.2.13; renewed Production acceptance passed on 1.2.13. See `doc/release-1.2.12.md` and the coordinated setup report.

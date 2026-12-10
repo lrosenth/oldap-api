@@ -1,3 +1,9 @@
+### Update 2026-12-10 17:37
+- Decisions: Expose project-neutral, in-place cataloguing through the archive domain API.
+- Implementation: Add the authenticated catalogue-image route, explicit revision and class inputs, OpenAPI contract, and dispatch/validation tests. The matching library owns publication and transfer authorization.
+- Open: Coordinated API/library/frontend release and deployment.
+- Risks/Assumptions: The project needs archive policy and publication configuration. No deployment performed.
+
 ### Update 2026-12-08 17:18
 - Decisions: Promote the exact Home-accepted API/library 1.2.13 and frontend 0.1.63 images to Production after user approval; preserve data, Jena and schedules.
 - Implementation: Guarded image-only rollout changed API/identity/frontend; five sibling IDs/images and timer properties retained, health and final no-change plan pass. Anonymous UI pagination/mobile/detail-back checks pass. KIMnet returns all 971 distinct candidates across 21 API pages and count 971; UI shows 1,144 media and 11 rows on its last page. Filter completed in 1.712 s; API page median 0.490 s. Evidence in coordinated production-candidate-fix receipt.

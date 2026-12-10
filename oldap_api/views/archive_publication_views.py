@@ -26,9 +26,9 @@ def private_response(response):
     return response
 
 
-def body():
+def body(limit=8192):
     """Read a bounded object; the domain service checks its closed schema."""
-    request.max_content_length = 8192
+    request.max_content_length = limit
     value = request.get_json(silent=True)
     if not isinstance(value, dict):
         raise OldapErrorValue("A JSON object is required.")
@@ -67,3 +67,22 @@ def apply(project):
 def operation(project, operation_id):
     """Resolve an uncertain response without repeating publication."""
     return publication_service(project).operation(operation_id)
+
+
+@archive_publication_bp.post("/archive/<project>/catalogue-image/<path:instiri>")
+@require_auth
+@domain_response
+def catalogue_image(project, instiri):
+    """Validate the transfer contract and invoke the archive domain transaction."""
+    from oldaplib.src.xsd.xsd_datetimestamp import Xsd_dateTimeStamp
+
+    data = body(256 * 1024)
+    strings = {"archiveUnitIri", "expectedModificationDate", "expectedSourceClass", "targetClass", "draftStatus"}
+    if (set(data) != strings | {"properties"} or not isinstance(data["properties"], dict)
+            or not all(isinstance(data[key], str) and data[key].strip() for key in strings)):
+        raise OldapErrorValue("Invalid catalogue image request fields.")
+    return publication_service(project).catalogue_image(
+        instiri, data["archiveUnitIri"], Xsd_dateTimeStamp(data["expectedModificationDate"], validate=True),
+        data["properties"], source_class=data["expectedSourceClass"], target_class=data["targetClass"],
+        draft_status=data["draftStatus"],
+    )
