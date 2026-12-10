@@ -1,0 +1,34 @@
+{
+  "name": "oldap-api",
+  "version": "1.2.14",
+  "source_commit": "1e262956c97c1ab838df7385212269de5c474323",
+  "tag": "v1.2.14",
+  "oldaplib": "1.2.14",
+  "oldaplib_source_commit": "1b86e8ebd77e77a4b4ac3658ae5b0c5eb51d241a",
+  "snapshot_fingerprint": "d570009c29fbb072f0ff7bada8cbd73cafbb8c76400cea73f65bb21e960728e6",
+  "bundle": "/Users/rosenth/Library/Application Support/OLDAP/releases/20261211-api-1.2.14-final",
+  "verification": {
+    "poetry_lock": "Only oldaplib version, artifact hashes and the content hash changed.",
+    "installed_tests": {
+      "arm64": "125 passed, 691 warnings, 20 subtests passed in 4.10s",
+      "amd64": "125 passed, 691 warnings, 20 subtests passed in 70.71s (0:01:10)"
+    },
+    "third_party_parity": "Matches previous accepted image on both platforms.",
+    "platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "packaged_jena": "Verified transactions, identity and network isolation on both platforms against disposable Jena 1.2.9.",
+    "openapi": "Valid"
+  },
+  "registry": {
+    "digest": "sha256:190bd7c5e80646e8cb9d9fcf6d3eb55680e6733061e0ae61a13a40f8e3f8d672",
+    "platform_manifests": [
+      "lrosenth/oldap-api@sha256:0cfcc40ee1d440581a8b82913b86b7b09de69c07b2ec9473176ba03ca32523c5",
+      "lrosenth/oldap-api@sha256:17ec1131cffa4bf4ccf91ca04532c77501aab83d3806b4e4cfb5219c6e82ef26"
+    ],
+    "reference": "lrosenth/oldap-api:v1.2.14"
+  },
+  "latest_tags_unchanged": true,
+  "scope": "Artifact publication. Deployment is tracked separately in oldap-setup."
+}
