@@ -1,3 +1,9 @@
+### Update 2026-12-11 00:11
+- Decisions: Publish the authenticated catalogue-image endpoint using the matching ArchivePublication implementation.
+- Implementation: Prepare oldap-api 1.2.14 with oldaplib >=1.2.14,<2.0.0 and refresh its library lock.
+- Open: Package and image verification, publication and environment activation.
+- Risks/Assumptions: Keep the previous release available for rollback.
+
 ### Update 2026-12-10 17:37
 - Decisions: Expose project-neutral, in-place cataloguing through the archive domain API.
 - Implementation: Add the authenticated catalogue-image route, explicit revision and class inputs, OpenAPI contract, and dispatch/validation tests. The matching library owns publication and transfer authorization.

@@ -1,6 +1,8 @@
 # OLDAP API Codex Context
 
-- Local source addition: POST /archive/{project}/catalogue-image/{instiri} transfers an image to the configured archive and retains prior read access. The implementation requires the matching oldaplib with ArchivePublication.catalogue_image. See doc/archive_publication.md.
+- Coordinated 1.2.14 release with oldaplib 1.2.14. See [oldap-api 1.2.14](doc/release-1.2.14.md).
+
+- API 1.2.14: POST /archive/{project}/catalogue-image/{instiri} transfers an image to the configured archive and retains prior read access. The implementation requires the matching oldaplib with ArchivePublication.catalogue_image. See doc/archive_publication.md.
 
 - API/library 1.2.13 are published and active on Home and Production with the class-selection correction. The earlier ACL hypothesis was disproved; authorization and HTTP contracts remain unchanged. Exact artifact, Home and Production verification are tracked in `doc/release-1.2.13-results.json`; Production KIMnet acceptance returned all 971 objects across 21 pages.
 
