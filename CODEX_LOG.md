@@ -1,3 +1,15 @@
+### Update 2026-12-15 00:13
+- Decisions: Prepare 1.2.16 for the optional page statistics release.
+- Implementation: Updated version metadata for local multi-platform packaging.
+- Open: Image acceptance, publication and deployment.
+- Risks/Assumptions: Activation requires explicit deployment configuration.
+
+### Update 2026-12-15 00:11
+- Decisions: Optional project-bound public page counters use independent daily SQLite aggregates. OLDAP_STATISTICS_CONFIG enables configured sites. No visitor identification.
+- Implementation: Added public writes, authenticated reports, optional local MMDB country lookup, OpenAPI definitions and isolated tests. 68 targeted tests passed. OpenAPI validation and Black checks passed.
+- Open: Deployment and activation remain pending.
+- Risks/Assumptions: Public counts can be spoofed. Country tests use a mock reader. Provision persistent local storage and configure trusted proxy addresses before activation.
+
 ### Update 2026-12-14 23:09
 - Decisions: Warn and skip missing Docker IDs for both local startup paths.
 - Implementation: Share exact-ID restore and running-state verification. Keep the resume file on Docker errors.

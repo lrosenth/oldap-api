@@ -12,7 +12,10 @@ def factory():
     from oldap_api.frontend_links import registry
 
     registry()  # Reject invalid trusted mail destinations before serving requests.
+    from oldap_api.views.statistics_views import register_statistics
+
     app = Flask(__name__)
+    register_statistics(app)
 
     # Simple status endpoint
     @app.route("/status", methods=["GET"])

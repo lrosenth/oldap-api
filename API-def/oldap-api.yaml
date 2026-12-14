@@ -5,7 +5,7 @@ jsonSchemaDialect: "https://spec.openapis.org/oas/3.1/dialect/base"
 info:
   title: OLDAP-API
   description: RESTful API for oldap
-  version: 1.2.15
+  version: 1.2.16
 servers:
 - url: http://127.0.0.1:5000
   description: local server...
@@ -7469,8 +7469,64 @@ paths:
         '413': {$ref: '#/components/responses/ArchiveReturnError'}
         '503': {$ref: '#/components/responses/ArchiveReturnError'}
 
+  /statistics/{site}/view:
+    post:
+      operationId: recordPageView
+      summary: Increment daily counters for a public page
+      description: >-
+        Opt-in. Requires an exact configured browser Origin. Send without cookies or authorization.
+        The server assigns the date and coarse device and country buckets. Recognized bots are ignored.
+        Only configured referrer domains and the internal, direct and other buckets are retained.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/StatisticsSite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [page]
+              properties:
+                page: {type: string, pattern: '^[a-z][a-z0-9-]{0,47}$', description: Configured public page key}
+                resource: {type: string, pattern: '^urn:uuid:[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'}
+                referrer: {type: string, maxLength: 253, description: Lowercase external hostname only or internal/direct/other}
+      responses:
+        '204': {description: Counted or ignored}
+        '400': {description: Invalid or unconfigured page or invalid fields}
+        '403': {description: Origin missing or disallowed}
+        '404': {description: Statistics disabled or site not configured}
+        '413': {description: Body exceeds 1024 bytes}
+        '503': {description: Statistics unavailable}
+  /statistics/{site}:
+    get:
+      operationId: getPageStatistics
+      summary: Read aggregate page views over an inclusive range of up to 366 calendar days
+      description: Requires ADMIN_OLDAP on the system project or ADMIN_USERS on the configured project. No visitor counts.
+      security: [{AccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/StatisticsSite'
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Daily totals including zero days and independent rankings by page, resource, country, source and device.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PageStatistics'}
+        '400': {description: Invalid date range}
+        '401': {description: Authentication required}
+        '403': {description: No reporting permission}
+        '404': {description: Statistics disabled or site not configured}
+        '503': {description: Authentication or statistics unavailable}
 components:
   parameters:
+    StatisticsSite:
+      name: site
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-z][a-z0-9-]{0,47}$'}
     ExportId:
       name: exportId
       in: path
@@ -10704,6 +10760,41 @@ components:
         message: "An error occurred"
         error: "ERROR_CODE"
 
+    PageViewCount:
+      type: object
+      required: [key, views]
+      properties:
+        key: {type: string}
+        views: {type: integer, minimum: 0}
+    PageStatistics:
+      type: object
+      required: [from, to, total, days, pages, resources, countries, referrers, devices]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        total: {type: integer, minimum: 0}
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, views]
+            properties:
+              day: {type: string, format: date}
+              views: {type: integer, minimum: 0}
+        pages: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
+        resources:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [page, key, views]
+            properties:
+              page: {type: string}
+              key: {type: string}
+              views: {type: integer, minimum: 0}
+        countries: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
+        referrers: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
+        devices: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
   responses:
     ArchiveReturnError:
       description: Return request rejected or commit outcome unknown. Review again after a conflict.
