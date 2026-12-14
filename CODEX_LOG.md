@@ -1,3 +1,9 @@
+### Update 2026-12-15 00:39
+- Decisions: Enable production page counts and local DB-IP Country Lite lookup.
+- Implementation: Activated API and identity 1.2.16 with an exact proxy peer. Verified API health and country counts from two networks.
+- Open: Refresh the MMDB manually and recheck the peer after network changes.
+- Risks/Assumptions: IP-based country estimates may be unknown. No named production login used.
+
 ### Update 2026-12-15 00:27
 - Decisions: Publish versioned images and enable page statistics on Home only.
 - Implementation: Published API 1.2.16 for AMD64 and ARM64 after 119 isolated tests per platform and Jena acceptance. Verified Home health and persistent counts after restart.
