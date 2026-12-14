@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Home runs API 1.2.16 with oldaplib 1.2.14 with page statistics enabled. Production remains on the previous release. See oldap-setup/docs/page-statistics-20261215.md for rollback.
+
 - Optional project-bound public page counters use independent daily SQLite aggregates. OLDAP_STATISTICS_CONFIG enables configured sites. See [page statistics](doc/page-statistics.md).
 
 - Media capture uses the project-scoped [placement and link target routes](doc/archive-placement-status.md#media-capture). Deploy the API before clients using these routes. Link searches require publication policy and preserve ordinary read grants.

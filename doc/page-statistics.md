@@ -30,3 +30,7 @@ GET /statistics/collection?from=2026-12-01&to=2026-12-31 requires an OLDAP beare
 Each accepted request increments independent daily totals by page, device class, country and referrer, plus an optional resource counter by page type. The report returns up to 50 resources. No event history, visitor identity, raw IP, user agent, referrer URL or session is stored in the counters. Review proxy and application access logs separately.
 
 Counts are approximate. Script blocking, delivery failures and bot filtering can lose views. A public client can spoof origins or resource IDs. Rate-limit writes at the reverse proxy and monitor disk usage. Do not use these counters for billing or auditing.
+
+## Home acceptance, 2026-12-15
+
+API 1.2.16 with oldaplib 1.2.14 was published and activated on Home as `lrosenth/oldap-api@sha256:8652261be213cb58b2fff5702397b1c5e11a4d0657a505b5aac6e208ec6e0759`. Two intentional page views persisted across an API restart. Anonymous access to reports was denied. Country lookup remains disabled. Production is unchanged.

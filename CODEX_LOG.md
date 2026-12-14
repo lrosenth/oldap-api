@@ -1,3 +1,9 @@
+### Update 2026-12-15 00:27
+- Decisions: Publish versioned images and enable page statistics on Home only.
+- Implementation: Published API 1.2.16 for AMD64 and ARM64 after 119 isolated tests per platform and Jena acceptance. Verified Home health and persistent counts after restart.
+- Open: Production promotion is separate.
+- Risks/Assumptions: Country unknown without MMDB. Authenticated reporting verified with local fixtures only.
+
 ### Update 2026-12-15 00:13
 - Decisions: Prepare 1.2.16 for the optional page statistics release.
 - Implementation: Updated version metadata for local multi-platform packaging.
