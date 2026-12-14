@@ -30,9 +30,12 @@ API, Jena, identity and Redis, then Docker Desktop. Jena handles SIGTERM by drai
 requests, aborting a remaining transaction and closing TDB. No forced TDB kill or
 dataset deletion is performed. Docker shutdown includes ALL local Desktop
 containers, preserving the owner's previous music/development workflow.
-Missing saved container IDs stop restoration rather than substituting same-name
-containers. Docker volumes/images are never deleted. Repeat stop is idempotent;
-external restarts require `services-start` before another stop.
+Startup warns about missing saved IDs and starts the remaining exact IDs.
+Same-name replacements are never selected. The resume file is cleared after
+success, including when all saved IDs are missing. Docker command or startup
+verification failures retain the file for retry. Docker volumes and images are
+never deleted. Repeat stop is idempotent. External restarts require
+`services-start` before another stop.
 
 `make restart` replaces only the API and waits for readiness, leaving Java,
 identity and Redis alive. Python source changes need this restart. A failure is

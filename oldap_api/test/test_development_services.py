@@ -86,7 +86,7 @@ def test_container_commands_pin_the_local_desktop_socket():
         assert argv[3] == "ps"
 
 
-def test_replaced_container_is_reported_without_starting_or_losing_state(tmp_path):
+def test_no_saved_container_survives_warns_without_starting_replacements(tmp_path, capsys):
     path = tmp_path / "development-state.json"
     path.write_text("saved resume state")
     state = {"containers": [{"id": "a" * 64, "name": "oldap-mediahelper"}]}
@@ -97,9 +97,9 @@ def test_replaced_container_is_reported_without_starting_or_losing_state(tmp_pat
         patch.object(services, "docker_status", return_value="running"),
         patch.object(services, "command", return_value="b" * 64 + "\n") as run,
     ):
-        with pytest.raises(services.MissingResumeContainers, match="oldap-mediahelper"):
-            services.start_services(Mock(), state)
-    assert path.read_text() == "saved resume state"
+        services.start_services(Mock(), state)
+    assert not path.exists()
+    assert 'Warning: skipping missing Docker containers: "oldap-mediahelper" (aaaaaaaaaaaa)' in capsys.readouterr().err
     run.assert_called_once_with(
         "docker", "ps", "-a", "--no-trunc", "--format", "{{.ID}}"
     )
@@ -117,12 +117,40 @@ def test_exact_container_restore_clears_resume_file_only_after_running(tmp_path)
         patch.object(
             services,
             "command",
-            side_effect=["a" * 64 + "\n", "{}", "", '{"Running": true}\n'],
+            side_effect=["a" * 64 + "\n", "", '{"Running": true}\n'],
         ) as run,
     ):
         services.start_services(Mock(), state)
     assert not path.exists()
-    assert run.call_args_list[2].args == ("docker", "start", "a" * 64)
+    assert run.call_args_list[1].args == ("docker", "start", "a" * 64)
+
+
+def test_jena_skips_missing_ids_and_starts_remaining_containers(tmp_path, capsys):
+    saved = tmp_path / "development-state.json"
+    saved.write_text("saved resume state")
+    containers = [
+        {"id": "a" * 64, "name": "temporary"},
+        {"id": "b" * 64, "name": "worker"},
+        {"id": "c" * 64, "name": "proxy"},
+    ]
+    with (
+        patch.object(services, "LOCAL", tmp_path),
+        patch.object(services, "start_agent"),
+        patch.object(services, "wait_ready"),
+        patch.object(services.Redis, "from_url"),
+        patch.object(services, "docker_status", return_value="running"),
+        patch.object(
+            services, "command",
+            side_effect=["\n".join(c * 64 for c in "bcd"), "", '{"Running": true}\n' * 2],
+        ) as run,
+    ):
+        services.jena_start(
+            {"OLDAP_STAGING_LOCK_REDIS_URL": "redis://localhost:6381/1"},
+            {"containers": containers},
+        )
+    assert run.call_args_list[1].args == ("docker", "start", "b" * 64, "c" * 64)
+    assert '"temporary" (aaaaaaaaaaaa)' in capsys.readouterr().err
+    assert not saved.exists()
 
 
 def test_jena_start_dependency_order_and_failed_resume_retention(tmp_path):
@@ -133,8 +161,8 @@ def test_jena_start_dependency_order_and_failed_resume_retention(tmp_path):
           patch.object(services, 'wait_ready'),
           patch.object(services.Redis, 'from_url'),
           patch.object(services, 'docker_status', return_value='running'),
-          patch.object(services, 'check_resume_containers', side_effect=services.MissingResumeContainers('missing'))):
-        with pytest.raises(services.MissingResumeContainers):
+          patch.object(services, 'command', side_effect=['a' * 64, '', '{"Running": false}'])):
+        with pytest.raises(RuntimeError, match="startup not confirmed"):
             services.jena_start({'OLDAP_STAGING_LOCK_REDIS_URL':'redis://localhost:6381/1'},
                                 {'containers':[{'id':'a'*64}]})
         assert [call.args[0] for call in start.call_args_list] == list(services.jena_labels())

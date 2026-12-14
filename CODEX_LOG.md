@@ -1,3 +1,9 @@
+### Update 2026-12-14 23:09
+- Decisions: Warn and skip missing Docker IDs for both local startup paths.
+- Implementation: Share exact-ID restore and running-state verification. Keep the resume file on Docker errors.
+- Open: None.
+- Risks/Assumptions: 14 isolated tests passed. A disposable Docker test confirmed an existing ID starts while a same-name replacement stays stopped.
+
 ### Update 2026-12-14 21:23
 - Decisions: Publish only the accepted immutable API images.
 - Implementation: Pushed v1.2.15 and documented the registry digest with oldaplib 1.2.14.

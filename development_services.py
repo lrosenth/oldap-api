@@ -36,16 +36,14 @@ LABELS = (
 )
 
 
-class MissingResumeContainers(RuntimeError):
-    """Saved container identities no longer exist; explicit reconciliation is needed."""
+def resume_containers(containers):
+    """Start only surviving saved IDs. Never adopt a replacement by name.
 
-
-def check_resume_containers(containers):
-    """Check exact IDs before starting any container; never substitute by name.
-
-    Only names and short IDs enter the diagnostic, not Docker configuration or
-    command stderr, which may contain credentials. Engine failures propagate.
+    Missing containers may have been auto-removed on stop. Docker failures
+    still propagate so the caller retains the resume file for another attempt.
     """
+    if not containers:
+        return
     existing = set(
         command("docker", "ps", "-a", "--no-trunc", "--format", "{{.ID}}").splitlines()
     )
@@ -55,13 +53,18 @@ def check_resume_containers(containers):
             f"{json.dumps(item.get('name', 'unnamed'), ensure_ascii=True)} ({item['id'][:12]})"
             for item in missing
         )
-        raise MissingResumeContainers(
-            "Saved Docker containers no longer exist: " + details + ". "
-            "Back up and explicitly reconcile development-state.json with the "
-            "intended local containers before retrying services-start. "
-            "Same-name replacements are not selected automatically. "
-            "The resume list was retained; no writer lock was reset."
+        print(
+            f"Warning: skipping missing Docker containers: {details}. "
+            "Same-name replacements will not be started.",
+            file=sys.stderr,
         )
+    ids = [item["id"] for item in containers if item["id"] in existing]
+    if not ids:
+        return
+    command("docker", "start", *ids, timeout=180)
+    rows = command("docker", "inspect", "--format", "{{json .State}}", *ids).splitlines()
+    if len(rows) != len(ids) or not all(json.loads(row)["Running"] for row in rows):
+        raise RuntimeError("Container startup not confirmed.")
 
 
 def command(*argv, timeout=90):
@@ -281,22 +284,7 @@ def start_services(client, state):
         print("Starting Docker Desktop...", flush=True)
         command("docker", "desktop", "start", "--timeout", "120", timeout=130)
     wait_ready(lambda: docker_status() == "running")
-    ids = [item["id"] for item in state.get("containers", [])]
-    if ids:
-        # Never recreate an absent container or silently select a reused name.
-        check_resume_containers(state["containers"])
-        command("docker", "inspect", "--format", "{{json .State}}", *ids)
-        command("docker", "start", *ids, timeout=180)
-        if not all(
-            item["Running"]
-            for item in [
-                json.loads(line)
-                for line in command(
-                    "docker", "inspect", "--format", "{{json .State}}", *ids
-                ).splitlines()
-            ]
-        ):
-            raise RuntimeError("Container startup not confirmed.")
+    resume_containers(state.get("containers", []))
     (LOCAL / "development-state.json").unlink(missing_ok=True)
 
 
@@ -396,13 +384,7 @@ def jena_start(settings, state):
         if docker_status() != "running":
             command("docker", "desktop", "start", "--timeout", "120", timeout=130)
         wait_ready(lambda: docker_status() == "running")
-        if state.get("containers"):
-            check_resume_containers(state["containers"])
-            ids = [item["id"] for item in state["containers"]]
-            command("docker", "start", *ids, timeout=180)
-            rows = command("docker", "inspect", "--format", "{{json .State}}", *ids)
-            if not all(json.loads(row)["Running"] for row in rows.splitlines()):
-                raise RuntimeError("Container startup not confirmed")
+        resume_containers(state.get("containers", []))
     (LOCAL / "development-state.json").unlink(missing_ok=True)
 
 
@@ -476,8 +458,6 @@ def main():
                 print(f'{label}: {"loaded" if job(label) is not None else "stopped"}')
             print("Docker Desktop:", docker_status())
             print("Frontends: use Ctrl+C / npm run dev in their terminals.")
-    except MissingResumeContainers as exc:
-        parser.exit(1, str(exc) + "\n")
     except Exception:
         parser.exit(
             1,
