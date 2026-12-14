@@ -1,3 +1,9 @@
+### Update 2026-12-14 21:23
+- Decisions: Publish only the accepted immutable API images.
+- Implementation: Pushed v1.2.15 and documented the registry digest with oldaplib 1.2.14.
+- Open: Home deployment tracked in oldap-setup.
+- Risks/Assumptions: Both architectures passed 78 isolated tests each and disposable Jena checks. Latest unchanged.
+
 ### Update 2026-12-14 21:16
 - Decisions: Release API 1.2.15 with the published oldaplib 1.2.14.
 - Implementation: Updated package, runtime and OpenAPI versions for archive permissions, guarded trash cleanup and browser session handling.

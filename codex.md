@@ -2,6 +2,8 @@
 
 - Media capture uses the project-scoped [placement and link target routes](doc/archive-placement-status.md#media-capture). Deploy the API before clients using these routes. Link searches require publication policy and preserve ordinary read grants.
 
+- API 1.2.15 uses oldaplib 1.2.14. See [release details](doc/release-1.2.15.md).
+
 - Coordinated 1.2.14 release with oldaplib 1.2.14. See [oldap-api 1.2.14](doc/release-1.2.14.md).
 
 - API 1.2.14: POST /archive/{project}/catalogue-image/{instiri} transfers an image to the configured archive and retains prior read access. The implementation requires the matching oldaplib with ArchivePublication.catalogue_image. See doc/archive_publication.md.
