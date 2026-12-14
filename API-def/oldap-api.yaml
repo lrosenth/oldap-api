@@ -5,7 +5,7 @@ jsonSchemaDialect: "https://spec.openapis.org/oas/3.1/dialect/base"
 info:
   title: OLDAP-API
   description: RESTful API for oldap
-  version: 1.2.14
+  version: 1.2.15
 servers:
 - url: http://127.0.0.1:5000
   description: local server...
@@ -495,7 +495,8 @@ paths:
         Authenticate with user ID and password. Returns a short-lived access
         token and sets an absolute-lifetime refresh JWT in the secure HttpOnly
         refresh cookie. The deprecated token field aliases accessToken for one
-        transition release. The unknown pseudo-user receives no refresh token.
+        transition release. The unknown pseudo-user receives only an access
+        token and leaves any existing refresh cookie unchanged.
       parameters:
         - name: userId
           in: path
@@ -523,8 +524,7 @@ paths:
               description: >
                 Secure HttpOnly refresh cookie for authenticated users, scoped
                 to /admin/auth with the configured absolute Max-Age and
-                SameSite policy; an anonymous pseudo-login clears any existing
-                refresh cookie.
+                SameSite policy. Anonymous login omits this header.
               schema:
                 type: string
           content:
@@ -582,9 +582,11 @@ paths:
       summary: Refresh the access token
       description: >
         Validate the HttpOnly refresh cookie, load the user and current
-        permissions from GraphDB, compare authVersion, and return a new
-        short-lived access token. The refresh cookie keeps its original
-        absolute expiry and is not rotated.
+        permissions, compare authVersion, and return a new short-lived
+        access token. Success preserves the original absolute cookie expiry.
+        A missing, invalid, expired or revoked token or a missing or inactive
+        account returns 401 and clears the cookie. A disallowed origin (403)
+        or an unavailable authentication service (503) leaves it unchanged.
       security:
         - RefreshCookie: []
       responses:
@@ -4701,6 +4703,34 @@ paths:
         "500":
           $ref: '#/components/responses/InternalServerError'
 
+  /staging/{project}/trash-media/{instiri}:
+    delete:
+      summary: Delete one identified medium from its StagingArea's system Trash
+      description: Rechecks the asset ID and current direct system Trash membership in the deletion transaction under the Staging writer lock. Normal OLDAP delete permissions and inbound-reference checks apply. Media clients should use the media server's guarded Trash route so it also removes local files.
+      security: [{AccessToken: []}]
+      parameters:
+        - {name: project, in: path, required: true, schema: {type: string}}
+        - {name: instiri, in: path, required: true, schema: {type: string, format: iri}}
+        - {name: expectedAssetId, in: query, required: true, schema: {type: string}}
+        - {name: expectedTrashFolderIri, in: query, required: true, schema: {type: string, format: iri}}
+      responses:
+        "200":
+          description: Confirmed identity of the deleted resource and asset
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [iri, assetId]
+                properties:
+                  iri: {type: string, format: iri}
+                  assetId: {type: string}
+        "400": {description: Invalid or missing precondition}
+        "401": {description: Authentication required}
+        "403": {description: Insufficient permission}
+        "404": {description: Resource or project not found}
+        "409": {description: Resource identity or membership changed or resource is in use}
+        "503": {description: Coordination unavailable}
+
   /data/{project}/{instiri}:
     get:
       summary: Get an instance of a resource only based on it's IRI
@@ -4835,6 +4865,120 @@ paths:
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalServerError'
+
+  /archive/{project}/media-link-targets:
+    get:
+      operationId: archiveMediaLinkTargets
+      summary: Find readable archive entries for linking a medium
+      description: >
+        Search configured publication roots by case-insensitive name or identifier
+        substring, ordered by name and IRI. An archive unit restricts results to entries
+        linked through readable catalogued media in the same readable archive
+        tree. Omit the unit to include all readable roots, even without media.
+        An unreadable or unknown unit returns an empty page.
+      security:
+        - AccessToken: []
+      parameters:
+        - name: project
+          in: path
+          required: true
+          schema: {type: string}
+        - name: archiveUnitIri
+          in: query
+          description: Any readable archive unit in the requested tree.
+          schema: {type: string, minLength: 1}
+        - name: rootClassIri
+          in: query
+          description: Configured publication root class as a QName or absolute IRI.
+          schema: {type: string, minLength: 1}
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200, default: ""}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 2147483647, default: 0}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      responses:
+        "200":
+          description: One page of unique entries. Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, hasMore]
+                properties:
+                  hasMore: {type: boolean}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [iri, rootClassIri, "schema:name"]
+                      properties:
+                        iri: {type: string}
+                        rootClassIri:
+                          type: string
+                          description: Configured publication root class QName.
+                        "schema:name":
+                          type: array
+                          items: {type: string}
+        "400":
+          description: Invalid parameters, unsupported class or missing archive relationships.
+        "401":
+          description: Authentication required.
+        "404":
+          description: Project not found.
+        "503":
+          description: Archive configuration or database unavailable.
+
+  /archive/{project}/media-placement-units:
+    get:
+      operationId: archiveMediaPlacementUnits
+      summary: List archive units available for attaching media
+      description: >
+        Returns the caller's readable placement destinations and their readable
+        ancestors as a flat forest. Nodes with canAttachMedia false serve only
+        for navigation. Saving independently rechecks the current permissions.
+      security:
+        - AccessToken: []
+      parameters:
+        - name: project
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: Permission-filtered archive forest. Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [iri, canAttachMedia]
+                      properties:
+                        iri: {type: string}
+                        canAttachMedia: {type: boolean}
+                        "schema:name":
+                          type: array
+                          items: {type: string}
+                        "schema:identifier": {type: string}
+                        "shared:parentArchiveUnit": {type: string}
+                        "shared:archiveLevel": {type: string}
+                        "schema:position": {type: string}
+        "400":
+          description: Archive policy is not enabled for this project.
+        "401":
+          description: Authentication required.
+        "404":
+          description: Project not found.
+        "503":
+          description: Archive configuration or database unavailable.
 
   /archive/{project}/placement-status:
     post:

@@ -73,6 +73,7 @@ from oldaplib.src.xsd.xsd_qname import Xsd_QName
 from oldaplib.src.xsd.xsd_string import Xsd_string
 
 instance_bp = Blueprint('instance', __name__, url_prefix='/data')
+staging_trash_bp = Blueprint('staging_trash', __name__, url_prefix='/staging')
 
 SUMMARY_DEFAULT_PROPERTIES = {Xsd_QName('schema:name', validate=False)}
 SUMMARY_MEDIA_PROPERTIES = {
@@ -1748,12 +1749,21 @@ def _update_instance_data(project, instiri, data, *, connection=None, annotation
         return jsonify({"message": str(error)}), 500
 
 @instance_bp.route('/<path:project>/<path:instiri>', methods=['DELETE'])
+@staging_trash_bp.delete('/<project>/trash-media/<path:instiri>', defaults={'trash_only': True})
 @require_auth
-def delete_instance(project, instiri):
+def delete_instance(project, instiri, trash_only=False):
+    """Delete a resource, optionally binding the transaction to one asset in its system Trash."""
     current_app.logger.info(f"/data/{project}/{instiri} with DELETE called")
 
-    project = unquote(project)
-    instiri = unquote(instiri)
+    # Flask already decoded the guarded route parameters.
+    if trash_only:
+        expected_folder = request.args.get('expectedTrashFolderIri')
+        expected_asset = request.args.get('expectedAssetId')
+        if not expected_folder or not expected_asset:
+            return jsonify({"message": "expectedTrashFolderIri and expectedAssetId are required."}), 400
+    else:
+        project = unquote(project)
+        instiri = unquote(instiri)
 
     con = authenticated_connection()
 
@@ -1770,8 +1780,23 @@ def delete_instance(project, instiri):
         instance = factory.read(iri)
         staging_mutation = is_staging_mutation_class(instance.name)
 
-        def delete():
-            current = factory.read(iri) if staging_mutation else instance
+        mobile_receipt_iri = None
+
+        def delete_once():
+            nonlocal mobile_receipt_iri
+            current = factory.read(iri) if staging_mutation or trash_only else instance
+            if trash_only:
+                if (
+                    current.name != STAGING_MEDIA_CLASS
+                    or _single_resource_text(current, "shared:assetId") != expected_asset
+                ):
+                    raise StagingStructureConflict("The resource is no longer the expected Staging medium.")
+                StagingSystemFolderPolicy(con, project).assert_trash_membership(
+                    _single_resource_text(current, "shared:inStagingArea"),
+                    _single_resource_text(current, "shared:inStagingFolder"),
+                    expected_folder,
+                    query=con.transaction_query,
+                )
             if staging_mutation:
                 _assert_staging_class_unchanged(instance.name, current)
             if is_staging_structure_class(current.name):
@@ -1785,21 +1810,28 @@ def delete_instance(project, instiri):
             if lifecycle_hook is None:
                 current.delete()
             else:
-                try:
-                    current.delete(before_commit=lifecycle_hook)
-                except OldapErrorInUse:
-                    # Step-13D initially stored its private receipt resource as
-                    # an RDF IRI. Retry only after the first delete has already
-                    # passed OLDAP permission checks and that exact internal
-                    # legacy reference has been normalized to URI metadata.
-                    normalized = GraphDbMobileMediaLifecycleOutbox(
-                        con
-                    ).normalize_legacy_resource_reference(str(current.iri))
-                    if not normalized:
-                        raise
-                    current.delete(before_commit=lifecycle_hook)
+                mobile_receipt_iri = str(current.iri)
+                current.delete(before_commit=lifecycle_hook)
 
-        run_staging_mutation(instance.name, delete)
+        def attempt():
+            with resource_transaction(con) if trash_only else nullcontext():
+                delete_once()
+
+        def delete():
+            try:
+                attempt()
+            except OldapErrorInUse:
+                # Older mobile receipts contained an incoming resource reference.
+                # Retry in a fresh transaction and recheck all Trash preconditions.
+                if mobile_receipt_iri is None or not GraphDbMobileMediaLifecycleOutbox(
+                    con
+                ).normalize_legacy_resource_reference(mobile_receipt_iri):
+                    raise
+                attempt()
+
+        run_staging_mutation(STAGING_MEDIA_CLASS if trash_only else instance.name, delete)
+        if trash_only:
+            return jsonify({"iri": str(iri), "assetId": expected_asset}), 200
         return jsonify({"message": "Instance successfully deleted"}), 200
     except StagingStructureError as error:
         return _staging_structure_error(error)

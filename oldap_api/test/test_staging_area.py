@@ -563,3 +563,11 @@ def test_empty_area_check_includes_archived_references_and_default_mappings() ->
     assert all(f"<{folder}>" in contents for folder in (TOP, MOBILE, TRASH))
     assert connection.updates == []
     assert connection.aborted == 1
+
+def test_discard_requires_exact_system_trash_in_transaction():
+    con = PolicyConnection(top={TOP}, mobile={MOBILE}, trash={TRASH})
+    policy = StagingSystemFolderPolicy(con, "fasnacht")
+    policy.assert_trash_membership(AREA, TRASH, TRASH, query=con.query)
+    for actual, expected in [(MOBILE, TRASH), (MOBILE, MOBILE), (None, TRASH)]:
+        with pytest.raises(StagingStructureConflict):
+            policy.assert_trash_membership(AREA, actual, expected, query=con.query)

@@ -92,6 +92,7 @@ def factory():
     app.register_blueprint(hierarchical_list_views.hierarchical_list_bp)
     app.register_blueprint(resource_views.resource_bp)
     app.register_blueprint(instance_views.instance_bp)
+    app.register_blueprint(instance_views.staging_trash_bp)
     app.register_blueprint(import_views.import_bp)
     app.register_blueprint(import_views.internal_import_bp)
     app.register_blueprint(import_views.internal_claim_bp)

@@ -409,8 +409,8 @@ def login(userid):
         data = request.get_json()
         if not isinstance(data, dict):
             return jsonify({"message": "JSON object expected."}), 400
-        # The anonymous pseudo-user can always obtain a short access token but
-        # never receives a refresh session.
+        # Anonymous tabs share the browser cookie jar with signed-in tabs.
+        # Only issue an access token here, leaving any named session intact.
         if userid == "unknown":
             current_app.logger.info(f"/auth/{userid}: Unknown pseudo-login requested")
             try:
@@ -418,10 +418,7 @@ def login(userid):
                 current_app.logger.info(
                     f"/auth/{userid}: Unknown pseudo-login succeeded"
                 )
-                codec = con.token_codec
-                response = _access_response(con.token, codec)
-                _clear_refresh_cookie(response)
-                return response
+                return _access_response(con.token, con.token_codec)
             except (OldapErrorConfiguration, RuntimeError) as error:
                 current_app.logger.error("Authentication is not configured: %s", error)
                 return jsonify({"message": str(error)}), 503
@@ -820,23 +817,32 @@ def refresh_access_token():
 
     try:
         codec = _token_codec()
-        claims = codec.decode_refresh_token(token)
+        try:
+            claims = codec.decode_refresh_token(token)
+        except OldapErrorToken:
+            return _refresh_failure()
+
         con = _authentication_connection()
-        user = User.read(con=con, userId=claims.userId, ignore_cache=True)
+        try:
+            user = User.read(con=con, userId=claims.userId, ignore_cache=True)
+        except OldapErrorNotFound:
+            return _refresh_failure()
         if not user.isActive or int(user.authVersion) != claims.authVersion:
             return _refresh_failure()
         context = AuthorizationContext.from_user(user)
         return _access_response(codec.issue_access_token(context), codec)
-    except (OldapErrorConfiguration, RuntimeError) as error:
-        current_app.logger.error("Authentication is not configured: %s", error)
-        response = jsonify({"message": str(error)})
-        response.status_code = 503
-        return _no_store(response)
-    except requests.RequestException as error:
-        current_app.logger.error("Authentication refresh backend failed: %s", error)
+    except (
+        OldapError,
+        RuntimeError,
+        requests.RequestException,
+        TypeError,
+        ValueError,
+    ) as error:
+        # An unavailable user record does not establish that the session is invalid.
+        current_app.logger.error(
+            "Authentication refresh unavailable: %s", type(error).__name__
+        )
         return _authentication_unavailable()
-    except OldapError:
-        return _refresh_failure()
 
 
 def _logout_response(status: int):

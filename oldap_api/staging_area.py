@@ -174,6 +174,21 @@ class StagingSystemFolderPolicy:
         self._connection = connection
         self._graph = StagingGraph.resolve(connection, project)
 
+    def assert_trash_membership(
+        self, area: str | None, folder: str | None, expected: str, *, query: Callable[[str], Any]
+    ) -> None:
+        """Require the current and requested folders to be this area's canonical Trash."""
+        context = Context(name=self._connection.context_name)
+        area_iri, folder_iri, expected_iri = (
+            _expanded_iri(value, context, self._graph) if value else None
+            for value in (area, folder, expected)
+        )
+        if not area_iri or not folder_iri or folder_iri != expected_iri:
+            raise StagingStructureConflict("The medium is no longer in the expected Trash folder.")
+        state = self._system_state(area_iri, query=query)
+        if state.trash != {folder_iri}:
+            raise StagingStructureConflict("The folder is not the StagingArea's system Trash.")
+
     def assert_create_allowed(self, resource_class: str, data: Any) -> None:
         """Reject reserved-name ambiguity, duplicates, and Mobile children."""
 

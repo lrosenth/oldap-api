@@ -62,6 +62,10 @@ def test_refresh_and_global_logout(client, connection_manager):
     login = client.post("/admin/auth/rosenth", json={"password": "RioGrande"})
     old_refresh = _refresh_token(login)
 
+    # Another tab may renew anonymous access while this user is signed in.
+    anonymous = client.post("/admin/auth/unknown", json={})
+    assert anonymous.status_code == 200
+    assert "Set-Cookie" not in anonymous.headers
     refreshed = client.post("/admin/auth/refresh")
     assert refreshed.status_code == 200
     assert refreshed.headers["Cache-Control"] == "no-store"
@@ -364,9 +368,7 @@ def test_mobile_auth_validates_json_without_setting_cookie(client):
 def test_unknown_login_has_no_refresh_session(client):
     response = client.post("/admin/auth/unknown", json={})
     assert response.status_code == 200
-    cookie = response.headers["Set-Cookie"]
-    assert "oldap_refresh=" in cookie
-    assert "Max-Age=0" in cookie
+    assert "Set-Cookie" not in response.headers
 
 
 def test_login_wrong_userid(client):

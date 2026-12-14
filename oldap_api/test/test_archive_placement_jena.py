@@ -112,3 +112,154 @@ def test_real_jena_counts_permissions_inheritance_and_hidden_placements(endpoint
 
     assert counts([("album", "entry"), ("event", "entry"), ("placed", "media")]) == {
         "museum:album": (255, 255), "museum:event": (2, 1), "museum:placed": (1, 0)}
+
+
+def test_media_destinations_follow_read_and_transform_permissions(endpoint, monkeypatch):
+    """Use actual RDF 1.2 role grants, including multi-role and hidden parents."""
+    from oldap_api import archive_placement as service
+
+    context = Context(name="PLACEMENT_UNITS_JENA_TEST")
+    context["museum"] = "https://museum.example/"
+    policy = SimpleNamespace(context=context, enabled=True, is_admin=lambda: False,
+        connection=SimpleNamespace(userIri=Iri("urn:test:actor"), _resource_permissions_rdf12=True),
+        project=SimpleNamespace(projectShortName="museum"))
+    data = """GRAPH museum:onto { museum:Folder rdfs:subClassOf shared:ArchiveUnit }
+    GRAPH oldap:admin {
+      <urn:test:actor> oldap:hasRole museum:reader, museum:writer .
+      oldap:DATA_VIEW oldap:permissionValue 2 .
+      oldap:DATA_UPDATE oldap:permissionValue 4 .
+    }
+    GRAPH museum:data {
+      museum:child shared:parentArchiveUnit museum:root ; schema:name "Titel"@de, "Title"@en ;
+        shared:archiveLevel shared:File ; schema:position 1 .
+      museum:detached shared:parentArchiveUnit museum:hidden .
+      museum:created oldap:createdBy <urn:test:actor> .
+      museum:hidden oldap:createdBy <urn:test:actor> .
+    }"""
+    for name in ("root", "child", "other", "created", "hidden", "detached"):
+        role = "outsider" if name == "hidden" else "reader"
+        data += f"""GRAPH museum:data {{
+          museum:{name} a museum:Folder ; oldap:attachedToRole museum:{role} .
+          museum:grant_{name} rdf:reifies <<( museum:{name} oldap:attachedToRole museum:{role} )>> ;
+            oldap:hasDataPermission oldap:DATA_VIEW .
+        }}"""
+        if name in ("child", "detached"):
+            data += f"""GRAPH museum:data {{
+              museum:{name} oldap:attachedToRole museum:writer .
+              museum:write_{name} rdf:reifies <<( museum:{name} oldap:attachedToRole museum:writer )>> ;
+                oldap:hasDataPermission oldap:DATA_UPDATE .
+            }}"""
+    requests.post(endpoint + "/update", data={"update": context.sparql_context +
+                  "INSERT DATA {" + data + "}"}, timeout=10).raise_for_status()
+
+    def query(connection, sparql):
+        response = requests.post(endpoint + "/query", data={"query": sparql},
+            headers={"Accept": "application/sparql-results+json"}, timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    monkeypatch.setattr(service.ArchivePolicy, "load", lambda *args: policy)
+    monkeypatch.setattr(service, "resource_query", query)
+
+    def units():
+        items = service.media_placement_units(policy.connection, "museum")["items"]
+        return {item["iri"].split("/")[-1]: item for item in items}
+
+    result = units()
+    assert set(result) == {"root", "child", "created", "detached"}
+    assert not result["root"]["canAttachMedia"]
+    assert result["child"]["canAttachMedia"] and result["created"]["canAttachMedia"]
+    assert result["child"]["shared:parentArchiveUnit"] == result["root"]["iri"]
+    assert set(result["child"]["schema:name"]) == {"Titel@de", "Title@en"}
+    assert result["child"]["shared:archiveLevel"] == "shared:File"
+    assert result["child"]["schema:position"] == "1"
+    assert "shared:parentArchiveUnit" not in result["detached"]
+    policy.is_admin = lambda: True
+    admin = units()
+    assert set(admin) == set(result) | {"other"}
+    assert all(unit["canAttachMedia"] for unit in admin.values())
+
+
+def test_media_link_scope_and_paging(endpoint, monkeypatch):
+    """An archive spans readable siblings, but cannot cross a hidden unit."""
+    from oldap_api import archive_placement as service
+
+    context = Context(name="LINK_TARGETS_JENA_TEST")
+    base = "https://museum.example/"
+    context["museum"] = base
+    policy = SimpleNamespace(context=context, enabled=True,
+        connection=SimpleNamespace(userIri=Iri("urn:test:actor"), _resource_permissions_rdf12=True),
+        project=SimpleNamespace(projectShortName="museum"), media_classes=(base + "Media",),
+        publication={"rootClassIris": [base + "Object", base + "Event"],
+                     "mediaToRootPropertyIri": base + "represents"})
+    data = """GRAPH museum:onto {
+        museum:Folder rdfs:subClassOf shared:ArchiveUnit .
+        museum:Image rdfs:subClassOf museum:Media .
+        museum:Book rdfs:subClassOf museum:Object .
+    }
+    GRAPH oldap:admin {
+        <urn:test:actor> oldap:hasRole museum:reader .
+        oldap:DATA_VIEW oldap:permissionValue 2 .
+    }
+    GRAPH museum:data {
+        museum:root a museum:Folder .
+        museum:chosen a museum:Folder ; shared:parentArchiveUnit museum:root .
+        museum:sibling a museum:Folder ; shared:parentArchiveUnit museum:root ;
+            shared:hasMediaObject museum:one, museum:two, museum:privateImage .
+        museum:privateFolder a museum:Folder ; shared:parentArchiveUnit museum:root .
+        museum:below a museum:Folder ; shared:parentArchiveUnit museum:privateFolder ;
+            shared:hasMediaObject museum:three .
+        museum:other a museum:Folder ; shared:hasMediaObject museum:four .
+        museum:one a museum:Image ; museum:represents museum:book, museum:event, museum:privateTarget .
+        museum:two a museum:Image ; museum:represents museum:book .
+        museum:three a museum:Image ; museum:represents museum:detached .
+        museum:four a museum:Image ; museum:represents museum:elsewhere, museum:event .
+        museum:privateImage a museum:Image ; museum:represents museum:restricted .
+        museum:book a museum:Book ; schema:name "Alpha"@de, "Zebra"@en ; schema:identifier "OLD-42a", "OLD-42b" .
+        museum:event a museum:Event ; schema:name "Alpha"@de .
+        museum:privateTarget a museum:Event ; schema:name "Invisible"@en .
+        museum:elsewhere a museum:Object ; schema:name "Other"@en .
+        museum:new a museum:Object ; schema:name "Unplaced"@en .
+        museum:detached a museum:Object ; schema:name "Detached"@en .
+        museum:restricted a museum:Object ; schema:name "Restricted"@en .
+    }"""
+    for name in ("root", "chosen", "sibling", "below", "other", "one", "two", "three",
+                 "four", "book", "event", "elsewhere", "new", "detached", "restricted"):
+        data += f"""GRAPH museum:data {{
+          museum:{name} oldap:attachedToRole museum:reader .
+          museum:grant_{name} rdf:reifies <<( museum:{name} oldap:attachedToRole museum:reader )>> ;
+            oldap:hasDataPermission oldap:DATA_VIEW .
+        }}"""
+    requests.post(endpoint + "/update", data={"update": context.sparql_context +
+                  "INSERT DATA {" + data + "}"}, timeout=10).raise_for_status()
+
+    def query(connection, sparql):
+        response = requests.post(endpoint + "/query", data={"query": sparql},
+            headers={"Accept": "application/sparql-results+json"}, timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    monkeypatch.setattr(service.ArchivePolicy, "load", lambda *args: policy)
+    monkeypatch.setattr(service, "resource_query", query)
+
+    def page(unit="museum:chosen", **kwargs):
+        return service.media_link_targets(policy.connection, "museum", archive_unit=unit, **kwargs)
+
+    def names(result):
+        return [item["iri"].removeprefix(base) for item in result["items"]]
+
+    assert names(page()) == ["book", "event"]
+    assert names(page(base + "other")) == ["event", "elsewhere"]
+    assert names(page("museum:below")) == ["detached"]
+    assert names(page("museum:privateFolder")) == names(page("museum:missing")) == []
+    assert names(page(None)) == ["book", "event", "detached", "elsewhere", "restricted", "new"]
+    assert names(page(search='a"b')) == []
+    assert names(page(root_class="museum:Event")) == ["event"]
+    book = {"iri": base + "book", "rootClassIri": "museum:Object", "schema:name": ["Alpha@de", "Zebra@en"]}
+    assert page(search="eBR") == {"items": [book], "hasMore": False}
+    assert page(search="ld-42", limit=1) == {"items": [book], "hasMore": False}
+    assert names(page("museum:other", search="ld-42")) == []
+    assert page(limit=1) == {"items": [book], "hasMore": True}
+    last = page(limit=1, offset=1)
+    assert names(last) == ["event"] and not last["hasMore"]
+    assert last["items"][0]["rootClassIri"] == "museum:Event"

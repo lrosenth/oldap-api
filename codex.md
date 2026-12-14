@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Media capture uses the project-scoped [placement and link target routes](doc/archive-placement-status.md#media-capture). Deploy the API before clients using these routes. Link searches require publication policy and preserve ordinary read grants.
+
 - Coordinated 1.2.14 release with oldaplib 1.2.14. See [oldap-api 1.2.14](doc/release-1.2.14.md).
 
 - API 1.2.14: POST /archive/{project}/catalogue-image/{instiri} transfers an image to the configured archive and retains prior read access. The implementation requires the matching oldaplib with ArchivePublication.catalogue_image. See doc/archive_publication.md.
@@ -66,7 +68,9 @@ one-off authorizations do not authorize future publication or deployment.
   and a uniform cache-safe 401 boundary. Access JWTs default to 15 minutes;
   refresh tokens have an absolute lifetime and recheck current permissions and
   `authVersion`. Global logout revokes refresh; existing access tokens retain
-  their bounded lifetime. Browser refresh uses secure HttpOnly cookies;
+  their bounded lifetime. Browser refresh uses secure HttpOnly cookies.
+  Anonymous login and refresh outages preserve existing cookies. Only confirmed
+  invalid sessions return 401 during refresh. See `API-def/oldap-api.yaml`.
   `/mobile/v1/auth/*` carries the same tokens in JSON without auth cookies,
   server sessions or refresh rotation.
 - User access, refresh, media capabilities and internal worker JWTs have separate

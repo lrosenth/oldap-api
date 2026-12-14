@@ -1,5 +1,9 @@
 """Unit tests for the centralized bearer-authentication boundary."""
 
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
 import requests
 from flask import Flask, jsonify
 
@@ -7,6 +11,7 @@ from oldap_api.authentication import authenticated_connection, require_auth
 from oldap_api.factory import factory
 from oldap_api.views import auth_views
 from oldaplib.src.authentication import AuthorizationContext, TokenCodec, TokenSettings
+from oldaplib.src.helpers.oldaperror import OldapError, OldapErrorNotFound
 from oldaplib.src.helpers.observable_dict import ObservableDict
 from oldaplib.src.in_project import InProjectClass
 from oldaplib.src.xsd.iri import Iri
@@ -160,6 +165,63 @@ def test_browser_refresh_maps_backend_transport_failure_to_cache_safe_503(monkey
     assert response.status_code == 503
     assert response.json == {"message": "Authentication is unavailable."}
     assert response.headers["Cache-Control"] == "no-store"
+    assert "Set-Cookie" not in response.headers
+
+
+def test_anonymous_login_preserves_named_refresh_cookie(monkeypatch):
+    """Anonymous access in a second tab must not end the signed-in session."""
+    anonymous = SimpleNamespace(token="anonymous-access", token_codec=_codec())
+    monkeypatch.setattr(auth_views, "Connection", lambda **kwargs: anonymous)
+    client = factory().test_client()
+    client.set_cookie("oldap_refresh", "named-session", path="/admin/auth")
+    response = client.post("/admin/auth/unknown", json={})
+    assert response.status_code == 200
+    assert response.json["accessToken"] == anonymous.token
+    assert "Set-Cookie" not in response.headers
+
+
+def test_refresh_rejects_origin_before_invalid_cookie(monkeypatch):
+    """A refused origin cannot clear even an invalid cookie."""
+    monkeypatch.setenv("OLDAP_AUTH_ALLOWED_ORIGINS", "")
+    monkeypatch.setattr(auth_views, "_token_codec", _codec)
+    client = factory().test_client()
+    client.set_cookie("oldap_refresh", "invalid", path="/admin/auth")
+    forbidden = client.post(
+        "/admin/auth/refresh", headers={"Origin": "https://other.example"}
+    )
+    assert forbidden.status_code == 403
+    assert "Set-Cookie" not in forbidden.headers
+    invalid = client.post("/admin/auth/refresh")
+    assert invalid.status_code == 401
+    assert "Max-Age=0" in invalid.headers["Set-Cookie"]
+
+
+@pytest.mark.parametrize(
+    "lookup, status",
+    [
+        (OldapError("temporary lookup failure"), 503),
+        (OldapErrorNotFound("missing account"), 401),
+        (SimpleNamespace(isActive=False, authVersion=0), 401),
+        (SimpleNamespace(isActive=True, authVersion=1), 401),
+    ],
+)
+def test_refresh_distinguishes_lookup_failure_from_invalid_session(
+    monkeypatch, lookup, status
+):
+    """Only a confirmed invalid account or revocation should clear the cookie."""
+    monkeypatch.setattr(auth_views, "_token_codec", _codec)
+    monkeypatch.setattr(auth_views, "_authentication_connection", object)
+    monkeypatch.setattr(auth_views.User, "read", Mock(side_effect=[lookup]))
+    client = factory().test_client()
+    refresh = _codec().issue_refresh_token("tester", 0)
+    client.set_cookie("oldap_refresh", refresh, path="/admin/auth")
+    response = client.post("/admin/auth/refresh")
+    assert response.status_code == status
+    assert response.headers["Cache-Control"] == "no-store"
+    if status == 401:
+        assert "Max-Age=0" in response.headers["Set-Cookie"]
+    else:
+        assert "Set-Cookie" not in response.headers
 
 
 def test_browser_logout_maps_backend_transport_failure_to_cache_safe_503(monkeypatch):

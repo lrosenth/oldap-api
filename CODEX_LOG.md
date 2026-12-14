@@ -1,3 +1,40 @@
+### Update 2026-12-14 21:16
+- Decisions: Release API 1.2.15 with the published oldaplib 1.2.14.
+- Implementation: Updated package, runtime and OpenAPI versions for archive permissions, guarded trash cleanup and browser session handling.
+- Open: Verify images and deploy to Home.
+- Risks/Assumptions: 78 isolated tests, OpenAPI validation and lock check passed.
+
+### Update 2026-12-14 15:02
+- Decisions: Preserve named browser sessions across anonymous login and temporary refresh failures.
+- Implementation: Anonymous login omits Set-Cookie. Refresh clears the cookie on confirmed invalid sessions (401), preserving it for origin refusal (403) and service failures (503). Updated OpenAPI and tests.
+- Open: Coordinated release. The database-backed login suite requires a disposable integration repository.
+- Risks/Assumptions: Verified 14 isolated authentication tests and OpenAPI validation. Cookie lifetime, explicit logout and mobile authentication are unchanged.
+
+### Update 2026-12-14 12:37
+- Decisions: Preserve identifier lookup alongside name search for media linking.
+- Implementation: Match schema:identifier with a case-insensitive EXISTS condition. Updated docs and validated OpenAPI. All 15 placement tests passed, including duplicate identifier matches and archive isolation in Jena.
+- Open: Coordinated release.
+- Risks/Assumptions: Identifiers remain search-only. Response shape and pagination are unchanged.
+
+### Update 2026-12-14 12:36
+- Decisions: Scope media link targets to the selected readable archive. Omit the unit for all readable entries, including unplaced roots.
+- Implementation: Added GET /archive/{project}/media-link-targets, shared read and class checks, server-side search and pagination, OpenAPI and placement documentation. 15 targeted tests passed including disposable Jena. OpenAPI validated.
+- Open: Coordinated frontend and API release.
+- Risks/Assumptions: Scoped queries require visible unit paths and at least one readable linked medium. The publication policy supplies project-specific relationships.
+
+### Update 2026-12-14 12:03
+- Decisions: Offer only readable media destinations with effective update access plus readable navigation ancestors.
+- Implementation: Added authenticated, uncached GET /archive/{project}/media-placement-units and OpenAPI contract. One project-scoped query covers asserted grants, creator access and resource administrators. Verified 24 tests and 13 subtests including disposable Jena.
+- Open: Coordinated frontend and API release.
+- Risks/Assumptions: Results are advisory. The existing transform still checks current destination permissions.
+
+### Update 2026-12-13 00:29
+- Decisions: Bind permanent Staging discard to the selected asset and system Trash.
+- Implementation: The dedicated DELETE route re-reads the resource, checks its asset and canonical Trash topology, and calls OLDAP deletion under one Staging lease and transaction. Legacy mobile receipt retries repeat the preconditions.
+- Verification: 52 targeted tests passed. Loopback HTTP through both services and disposable Jena preserved restored bytes and committed the matching deletion/outbox receipt.
+- Open: Release and deployment.
+- Risks/Assumptions: A guarded discard requires compatible frontend, media server and API versions.
+
 ### Update 2026-12-11 00:20
 - Decisions: Publish the exact accepted image IDs under versioned tags.
 - Implementation: Verified installation, third-party version parity and offline tests on AMD64 and ARM64. Recorded immutable digests and acceptance in doc/release-1.2.14-results.json.

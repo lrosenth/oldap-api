@@ -995,3 +995,74 @@ def test_non_archive_staging_transform_does_not_emit_archive_lifecycle(
         )
 
     assert status == 200
+
+
+@pytest.mark.parametrize(
+    ("current_class", "current_asset", "current_folder", "expected_status"),
+    [
+        ("shared:StagingMediaObject", "asset", TRASH, 200),
+        ("shared:StagingMediaObject", "newAsset", TRASH, 409),
+        ("shared:StagingMediaObject", "asset", MOBILE, 409),
+        ("shared:MediaObject", "asset", TRASH, 409),
+    ],
+)
+def test_trash_delete_rechecks_current_resource_under_lock(
+    monkeypatch, current_class, current_asset, current_folder, expected_status
+):
+    """A concurrent restore, transform or changed asset must survive a stale selection."""
+    from contextlib import contextmanager
+
+    events = []
+    active = False
+    con = SimpleNamespace(context_name="DEFAULT", transaction_query=lambda _: None)
+    Context(name="DEFAULT")["fasnacht"] = "http://oldap.org/fasnacht#"
+
+    @contextmanager
+    def transaction(connection):
+        nonlocal active
+        assert connection is con and events == ["lock"]
+        active = True
+        try:
+            yield
+        finally:
+            active = False
+
+    def read(iri):
+        values = {"shared:assetId": [current_asset], "shared:inStagingFolder": [current_folder],
+                  "shared:inStagingArea": [AREA]}
+        def delete():
+            assert active
+            events.append("delete")
+        return SimpleNamespace(
+            name=Xsd_QName(current_class if active else "shared:StagingMediaObject", validate=False),
+            get=lambda key: values.get(str(key)), delete=delete, iri=iri,
+        )
+
+    def membership(area, folder, expected, *, query):
+        assert query is con.transaction_query
+        assert active and area == AREA and expected == TRASH
+        if folder != expected:
+            raise StagingStructureConflict("restored")
+
+    def locked(resource_class, operation):
+        assert resource_class == instance_views.STAGING_MEDIA_CLASS
+        events.append("lock")
+        return operation()
+
+    monkeypatch.setattr(instance_views, "authenticated_connection", lambda: con)
+    monkeypatch.setattr(instance_views, "resource_transaction", transaction)
+    monkeypatch.setattr(instance_views, "run_staging_mutation", locked)
+    monkeypatch.setattr(instance_views, "ResourceInstanceFactory", lambda **kwargs: SimpleNamespace(read=read))
+    monkeypatch.setattr(instance_views, "StagingSystemFolderPolicy", lambda *_: SimpleNamespace(assert_trash_membership=membership))
+    app = Flask(__name__)
+    app.register_blueprint(instance_views.staging_trash_bp)
+    with app.test_request_context(
+        "/staging/fasnacht/trash-media/fasnacht:Fixture",
+        method="DELETE", query_string={"expectedTrashFolderIri": TRASH, "expectedAssetId": "asset"},
+    ):
+        endpoint, params = app.url_map.bind("localhost").match("/staging/fasnacht/trash-media/fasnacht:Fixture", method="DELETE")
+        response, status = app.view_functions[endpoint].__wrapped__(**params)
+        if status == 200:
+            assert response.get_json() == {"iri": "fasnacht:Fixture", "assetId": "asset"}
+    assert status == expected_status
+    assert events == (["lock", "delete"] if status == 200 else ["lock"])

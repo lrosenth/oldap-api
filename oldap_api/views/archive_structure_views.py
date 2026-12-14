@@ -281,3 +281,34 @@ def archive_return_draft(project):
     """Read preserved catalogue fields when editing a visible working media object."""
     body = _review_body(8192)
     return _archive_return(project).draft(body)
+
+
+@archive_structure_bp.get("/archive/<project>/media-placement-units")
+@require_auth
+@domain_response
+def media_placement_units(project):
+    """Expose the current caller's media destinations without granting write access."""
+    from oldap_api.archive_placement import media_placement_units as load_units
+
+    return load_units(authenticated_connection(), project)
+
+
+@archive_structure_bp.get("/archive/<project>/media-link-targets")
+@require_auth
+@domain_response
+def media_link_targets(project):
+    """Reject ambiguous parameters instead of silently switching to global scope."""
+    from oldap_api.archive_placement import media_link_targets as search_targets
+
+    args = request.args
+    allowed = {"archiveUnitIri", "rootClassIri", "q", "limit", "offset"}
+    if set(args) - allowed or any(len(args.getlist(key)) != 1 for key in args):
+        raise OldapErrorValue("Unknown or duplicate search parameter.")
+    for key in ("limit", "offset"):
+        if key in args and (len(args[key]) > 10 or not args[key].isascii() or not args[key].isdigit()):
+            raise OldapErrorValue("Invalid pagination parameter.")
+    return search_targets(
+        authenticated_connection(), project,
+        archive_unit=args.get("archiveUnitIri"), root_class=args.get("rootClassIri"),
+        search=args.get("q", ""), offset=int(args.get("offset", "0")), limit=int(args.get("limit", "25")),
+    )
