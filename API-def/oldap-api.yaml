@@ -9495,7 +9495,11 @@ components:
 
     HasRoleMap:
       type: object
-      description: Mapping from QName role to data permission
+      description: |
+        Maps role QNames to default permissions on newly created resources.
+        User creation, replacement and patch additions accept only null (membership
+        without a default), DATA_RESTRICTED or DATA_VIEW for oldap:Unknown.
+        A write permission for this role rejects the whole request with HTTP 400.
       additionalProperties:
         anyOf:
           - $ref: '#/components/schemas/DataPermission'

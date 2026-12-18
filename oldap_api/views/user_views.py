@@ -33,6 +33,28 @@ from oldaplib.src.xsd.xsd_string import Xsd_string
 user_bp = Blueprint('user', __name__, url_prefix='/admin')
 
 
+class _UnsafePublicDefault(ValueError):
+    """A user default would grant writes to anonymous readers on new resources."""
+
+
+def _parse_role_defaults(values: dict) -> dict[Xsd_QName, DataPermission | None]:
+    """Parse a complete role map or patch additions before changing any memberships."""
+    if not isinstance(values, dict):
+        raise ValueError("Expected a role map")
+    roles = {}
+    for key, value in values.items():
+        role = Xsd_QName(key, validate=True)
+        if value is not None and not isinstance(value, str):
+            raise ValueError("Expected a permission name or null")
+        permission = DataPermission.from_string(value)
+        if str(role) == "oldap:Unknown" and permission not in (
+            None, DataPermission.DATA_RESTRICTED, DataPermission.DATA_VIEW,
+        ):
+            raise _UnsafePublicDefault("oldap:Unknown only allows null, DATA_RESTRICTED or DATA_VIEW.")
+        roles[role] = permission
+    return roles
+
+
 def _json_value(value: Any) -> Any:
     if isinstance(value, (list, tuple, set, ObservableSet)):
         return [str(item) for item in value]
@@ -131,10 +153,11 @@ def create_user(userid):
                 except OldapErrorValue as error:
                     return jsonify({'message': f'The given projectname is not a valid anyIri'}), 400
 
-        # If "haspermissions" is given by the creation json, fill it...
         if hasrole is not None:
             try:
-                roles = {Xsd_QName(role): DataPermission.from_string(dpm) for role, dpm in hasrole.items()}
+                roles = _parse_role_defaults(hasrole)
+            except _UnsafePublicDefault as error:
+                return jsonify({"message": str(error)}), 400
             except (ValueError, OldapErrorValue) as error:
                 return jsonify({'message': f'The given role/datapermission pair is invalid'}), 400
         else:
@@ -388,13 +411,16 @@ def modify_user(userid):
             else:
                 return jsonify({"message": f"Either a List or a dict is expected for a modify request."}), 400
 
-        #roles = None  # only needed if a list is sent
         try:
             if hasrole != "NotSent":
                 if hasrole is not None and not isinstance(hasrole, dict):
                     return jsonify({"message": f"For the hasRole a dict or None is expected, not a string"}), 400
+                # Check all additions before applying deletions from a combined patch.
+                role_updates = _parse_role_defaults(hasrole["add"]) if hasrole and "add" in hasrole else None
                 if not hasrole:
                     del user.hasRole
+                elif role_updates is None and "del" not in hasrole:
+                    user.hasRole = _parse_role_defaults(hasrole)
                 if hasrole and "del" in hasrole:
                     if isinstance(hasrole["del"], list):
                         for role in hasrole["del"]:
@@ -404,18 +430,14 @@ def modify_user(userid):
                                 return jsonify({"message": f'The user does not have the role "{role}".'}), 404
                     else:
                         del user.hasRole[Xsd_QName(hasrole["del"], validate=True)]
-                if hasrole and "add" in hasrole:
-                    role_updates = {
-                        Xsd_QName(role, validate=True): DataPermission.from_string(dperm)
-                        for role, dperm in hasrole["add"].items()
-                    }
+                if role_updates is not None:
                     if user.hasRole:
                         for role, dperm in role_updates.items():
                             user.hasRole[role] = dperm
                     else:
                         user.hasRole = role_updates
-                if hasrole and not "del" in hasrole and not "add" in hasrole: # replace all roles with given set of roles
-                    user.hasRole = {Xsd_QName(role, validate=True): DataPermission.from_string(dperm) for role, dperm in hasrole.items()}
+        except _UnsafePublicDefault as error:
+            return jsonify({"message": str(error)}), 400
         except (ValueError, OldapErrorValue) as error:
             return jsonify({'message': f'The given hasRole {hasrole} is invalid'}), 400
         except OldapError as error:

@@ -1,3 +1,9 @@
+### Update 2026-12-19 00:39
+- Decisions: Limit oldap:Unknown user defaults to no grant, DATA_RESTRICTED or DATA_VIEW.
+- Implementation: Validate create, replacement and patch additions before changing roles. Updated OpenAPI and existing integration expectations. All 50 isolated role and authentication tests passed.
+- Open: The database-backed integration suite requires a disposable repository.
+- Risks/Assumptions: The guard applies to user administration writes. Existing grants and direct library operations are unchanged.
+
 ### Update 2026-12-15 00:39
 - Decisions: Enable production page counts and local DB-IP Country Lite lookup.
 - Implementation: Activated API and identity 1.2.16 with an exact proxy peer. Verified API health and country counts from two networks.

@@ -751,13 +751,19 @@ def test_bad_modify_hasrole_C(client, token_headers, testuser):
     response = client.post('/admin/user/rosman', json={
         "hasRole": {"add": {"oldap:Unknown": "DATA_PERMISSIONS"}, "del": ["test:TestRole"]}
     }, headers=header)
+    assert response.status_code == 400
+    assert client.get('/admin/user/rosman', headers=header).json["hasRole"] == readed["hasRole"]
+
+    response = client.post('/admin/user/rosman', json={
+        "hasRole": {"add": {"oldap:Unknown": "DATA_RESTRICTED"}, "del": ["test:TestRole"]}
+    }, headers=header)
     assert response.status_code == 200
     res = response.json
     print(res)
     read = client.get('/admin/user/rosman', headers=header)
     readed = read.json
     print(readed["hasRole"])
-    assert readed["hasRole"] == {'oldap:Unknown': 'DATA_PERMISSIONS'}
+    assert readed["hasRole"] == {'oldap:Unknown': 'DATA_RESTRICTED'}
 
     response = client.post('/admin/user/rosman', json={
         "hasRole": {"del": 'oldap:Unknown'}
