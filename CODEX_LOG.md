@@ -1,3 +1,9 @@
+### Update 2026-12-19 02:31
+- Decisions: Release API 1.2.20 with idempotent mobile upload receipt matching.
+- Implementation: Update version markers and OpenAPI metadata. Keep oldaplib 1.2.16 and the dependency lock unchanged.
+- Open: Verify production worker integration in oldap-setup.
+- Risks/Assumptions: No schema migration. Mobile service credentials are environment-specific.
+
 ### Update 2026-12-19 02:29
 - Decisions: Deduplicate identical mobile upload receipt bindings before LIMIT 2 while retaining both stored IDs to detect conflicting values.
 - Implementation: Use SELECT DISTINCT and add an isolated RDFLib regression test. All 72 mobile API tests passed. Disposable Jena reproduced the original conflict, then verified exact replay, single object and receipt, changed payload rejection, lifecycle completion and conflicting IDs.
