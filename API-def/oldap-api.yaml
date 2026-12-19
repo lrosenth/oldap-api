@@ -7,7 +7,7 @@ info:
   description: >-
     RESTful API for oldap. Jena-backed responses include an opaque X-Request-ID
     for diagnostics. It is independent of operation-specific IDs in the body.
-  version: 1.2.20
+  version: 1.2.21
 servers:
 - url: http://127.0.0.1:5000
   description: local server...

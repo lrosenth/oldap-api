@@ -1,3 +1,9 @@
+### Update 2026-12-19 23:21
+- Decisions: Release API 1.2.21 for staging export error handling.
+- Implementation: Update package, runtime and OpenAPI versions. Retain oldaplib 1.2.16 and the previous image constraints.
+- Open: Verify the production rollout and exporter permissions in oldap-setup.
+- Risks/Assumptions: Service account permissions are managed separately from the image.
+
 ### Update 2026-12-19 23:13
 - Decisions: Return the same 404 for missing and unreadable staging selections on export estimates and creation.
 - Implementation: Translate folder and area read failures to ExportSelectionNotFoundError. Document the contract and cover both endpoints. All 141 export tests, OpenAPI validation, isolated ZIP workflow and local estimate smoke test passed.
