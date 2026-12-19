@@ -1,3 +1,9 @@
+### Update 2026-12-19 01:05
+- Decisions: Prepare version 1.2.17 for the production public role safeguard.
+- Implementation: Update release metadata for the reviewed user administration changes.
+- Open: Verify both platform images and production activation.
+- Risks/Assumptions: No data migration or Home deployment.
+
 ### Update 2026-12-19 00:39
 - Decisions: Limit oldap:Unknown user defaults to no grant, DATA_RESTRICTED or DATA_VIEW.
 - Implementation: Validate create, replacement and patch additions before changing roles. Updated OpenAPI and existing integration expectations. All 50 isolated role and authentication tests passed.
