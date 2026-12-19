@@ -1,3 +1,9 @@
+### Update 2026-12-19 02:11
+- Decisions: Release API 1.2.19 with oldaplib 1.2.16.
+- Implementation: Refresh API version, contract and dependency lock for correlated Jena diagnostics. Third-party versions unchanged.
+- Open: Verify production activation in oldap-setup.
+- Risks/Assumptions: No schema migration. The service distribution is deployed separately.
+
 ### Update 2026-12-19 01:59
 - Decisions: Correlate public API and private identity requests using opaque IDs and a dedicated logger. Keep error bodies, HTTP statuses and retry behavior unchanged.
 - Implementation: Added Flask timing hooks, CORS exposure, contract notes and isolated tests. A simulated Jena READ 503 reproduced the 58-byte hierarchy 500 and search 503. All 25 focused tests passed with both the editable library and public 1.2.15. OpenAPI validation passed.
