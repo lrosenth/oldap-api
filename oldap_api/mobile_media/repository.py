@@ -307,12 +307,19 @@ def _ask(value: Any) -> bool:
 
 
 def _receipt_query(commit: MobileMediaCommit) -> str:
+    """Return up to two distinct matches so ambiguous receipts still fail closed.
+
+    Jena can emit the same binding for several matching identity conditions.
+    Include both stored IDs in DISTINCT to preserve conflicting values even
+    when every other projected field is identical.
+    """
     receipt = URIRef(commit.receipt_iri).n3()
     upload_id = Literal(commit.upload_id).n3()
     client_asset_id = Literal(commit.client_asset_id).n3()
     event_id = Literal(commit.event_id).n3()
     return f"""
-SELECT ?receipt ?eventId ?requestDigest ?owner ?stagingArea ?resource ?result
+SELECT DISTINCT ?receipt ?storedUploadId ?storedClientAssetId ?eventId
+                ?requestDigest ?owner ?stagingArea ?resource ?result
 WHERE {{
   GRAPH {RECEIPT_GRAPH.n3()} {{
     ?receipt {RDF.type.n3()} {RECEIPT_CLASS.n3()} .

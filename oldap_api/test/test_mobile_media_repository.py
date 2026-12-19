@@ -6,7 +6,10 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from rdflib import Dataset, Literal, URIRef
+from rdflib.namespace import RDF
 
+from oldap_api.mobile_media import repository as storage
 from oldap_api.mobile_media.domain import (
     MobileMediaCommitConflict,
     MobileMediaDestinationChangedError,
@@ -203,6 +206,34 @@ def test_exact_receipt_replay_returns_original_result_without_new_write() -> Non
     assert connection.aborted == 0
     assert connection.updates == []
     assert len(connection.queries) == 1
+
+
+def test_receipt_lookup_collapses_duplicate_matches_but_preserves_conflicts() -> None:
+    """Simulate Jena matching one receipt through multiple identity conditions."""
+    commit = _commit()
+    dataset = Dataset()
+    graph = dataset.graph(storage.RECEIPT_GRAPH)
+    receipt = URIRef(commit.receipt_iri)
+    graph.add((receipt, RDF.type, storage.RECEIPT_CLASS))
+    graph.add((receipt, storage.UPLOAD_ID, Literal(commit.upload_id)))
+    graph.add((receipt, storage.CLIENT_ASSET_ID, Literal(commit.client_asset_id)))
+
+    # Force duplicate bindings on RDFLib too, independent of its query planner.
+    query = storage._receipt_query(commit).replace(
+        "WHERE {", "WHERE { VALUES ?match { 1 2 }", 1
+    )
+    assert len(list(dataset.query(query))) == 1
+
+    for predicate in (storage.UPLOAD_ID, storage.CLIENT_ASSET_ID):
+        other = (receipt, predicate, Literal("another-id"))
+        graph.add(other)
+        assert len(list(dataset.query(query))) == 2
+        graph.remove(other)
+
+    second = URIRef("urn:oldap:mobile-media-commit:other")
+    graph.add((second, RDF.type, storage.RECEIPT_CLASS))
+    graph.add((second, storage.UPLOAD_ID, Literal(commit.upload_id)))
+    assert {row.receipt for row in dataset.query(query)} == {receipt, second}
 
 
 def test_changed_event_or_payload_cannot_reuse_a_receipt() -> None:

@@ -1,3 +1,9 @@
+### Update 2026-12-19 02:29
+- Decisions: Deduplicate identical mobile upload receipt bindings before LIMIT 2 while retaining both stored IDs to detect conflicting values.
+- Implementation: Use SELECT DISTINCT and add an isolated RDFLib regression test. All 72 mobile API tests passed. Disposable Jena reproduced the original conflict, then verified exact replay, single object and receipt, changed payload rejection, lifecycle completion and conflicting IDs.
+- Open: Local only. No production deployment.
+- Risks/Assumptions: No schema or HTTP contract changes. Existing ambiguous receipts still fail closed.
+
 ### Update 2026-12-19 02:11
 - Decisions: Release API 1.2.19 with oldaplib 1.2.16.
 - Implementation: Refresh API version, contract and dependency lock for correlated Jena diagnostics. Third-party versions unchanged.
