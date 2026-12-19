@@ -1,3 +1,9 @@
+### Update 2026-12-19 01:43
+- Decisions: Require oldaplib 1.2.15 in API 1.2.18.
+- Implementation: Refresh the dependency lock and API version markers. Keep third-party versions unchanged.
+- Open: Verify multi-platform acceptance and deployment.
+- Risks/Assumptions: No schema migration.
+
 ### Update 2026-12-19 01:05
 - Decisions: Prepare version 1.2.17 for the production public role safeguard.
 - Implementation: Update release metadata for the reviewed user administration changes.
