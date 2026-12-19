@@ -5986,7 +5986,7 @@ paths:
   /exports/estimate:
     post:
       summary: Estimate one caller-visible project ZIP export
-      description: Read-only estimate. The later authorized manifest snapshot remains authoritative.
+      description: Read-only estimate. The later authorized manifest snapshot remains authoritative. Missing and unreadable staging selections both return 404 (EXPORT_NOT_FOUND).
       security: [{AccessToken: []}]
       requestBody:
         required: true
@@ -6009,7 +6009,7 @@ paths:
   /exports:
     post:
       summary: Create an asynchronous project ZIP export
-      description: Requires DATA_VIEW on every included resource and freezes a versioned project-profile manifest.
+      description: Requires DATA_VIEW on every included resource and freezes a versioned project-profile manifest. Missing and unreadable staging selections both return 404 (EXPORT_NOT_FOUND).
       security: [{AccessToken: []}]
       requestBody:
         required: true

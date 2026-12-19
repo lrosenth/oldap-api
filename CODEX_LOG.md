@@ -1,3 +1,9 @@
+### Update 2026-12-19 23:13
+- Decisions: Return the same 404 for missing and unreadable staging selections on export estimates and creation.
+- Implementation: Translate folder and area read failures to ExportSelectionNotFoundError. Document the contract and cover both endpoints. All 141 export tests, OpenAPI validation, isolated ZIP workflow and local estimate smoke test passed.
+- Open: Local only. No production deployment.
+- Risks/Assumptions: Other backend failures retain 503. Download reauthorization still denies revoked access with 403.
+
 ### Update 2026-12-19 02:31
 - Decisions: Release API 1.2.20 with idempotent mobile upload receipt matching.
 - Implementation: Update version markers and OpenAPI metadata. Keep oldaplib 1.2.16 and the dependency lock unchanged.

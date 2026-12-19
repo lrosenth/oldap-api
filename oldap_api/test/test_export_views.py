@@ -2,9 +2,18 @@
 
 from datetime import UTC, datetime
 
+from unittest.mock import Mock
+
+import pytest
 from flask import Flask
+from oldaplib.src.helpers.oldaperror import (
+    OldapError,
+    OldapErrorNoPermission,
+    OldapErrorNotFound,
+)
 
 from oldap_api import authentication
+from oldap_api.exports import staging_snapshot
 from oldap_api.exports.repository import (
     ExportQuotaExceededError,
     InMemoryExportJobRepository,
@@ -37,11 +46,11 @@ def _body(kind="STAGING_ALL"):
     }
 
 
-def _client(monkeypatch):
+def _client(monkeypatch, projector=None):
     service = ExportJobService(
         InMemoryExportJobRepository(),
         profile_registry=FakeProfileRegistry(),
-        snapshot_projector=FakeProjector(),
+        snapshot_projector=projector or FakeProjector(),
     )
     monkeypatch.setattr(authentication, "Connection", FakeConnection)
     monkeypatch.setattr(export_views, "_service", lambda connection, **kwargs: service)
@@ -49,6 +58,38 @@ def _client(monkeypatch):
     app.register_blueprint(export_views.export_bp)
     app.config["TESTING"] = True
     return app.test_client()
+
+
+@pytest.mark.parametrize("path", ["/exports/estimate", "/exports"])
+@pytest.mark.parametrize("kind", ["STAGING_FOLDER", "STAGING_ALL"])
+@pytest.mark.parametrize(
+    "error, status, code",
+    [
+        (OldapErrorNotFound, 404, "EXPORT_NOT_FOUND"),
+        (OldapErrorNoPermission, 404, "EXPORT_NOT_FOUND"),
+        (OldapError, 503, "EXPORT_SERVICE_UNAVAILABLE"),
+    ],
+)
+def test_staging_selection_read_errors(monkeypatch, path, kind, error, status, code):
+    """Hide inaccessible selections without masking backend failures."""
+    factory = Mock()
+    factory.return_value.read.side_effect = error("private details")
+    monkeypatch.setattr(staging_snapshot, "ResourceInstanceFactory", factory)
+    projector = staging_snapshot.StagingSnapshotProjector(
+        staging_snapshot.OldapStagingInventoryReader(), Mock()
+    )
+    client = _client(monkeypatch, projector)
+    headers = {"Authorization": "Bearer valid-test-token"}
+
+    response = client.post(path, json=_body(kind), headers=headers)
+
+    factory.return_value.read.assert_called_once()
+    assert response.status_code == status
+    assert response.json["code"] == code
+    assert b"private details" not in response.data
+    if status == 404:
+        assert response.json["message"] == "Export or selection not found."
+    assert client.get("/exports", headers=headers).json["items"] == []
 
 
 def test_estimate_create_read_list_and_delete_contract(monkeypatch) -> None:

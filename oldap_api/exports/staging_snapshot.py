@@ -151,6 +151,16 @@ class ExportSnapshot:
         }
 
 
+def _read_staging_selection(
+    factory: ResourceInstanceFactory, iri: Iri
+) -> ResourceInstance:
+    """Keep missing and unreadable folders or areas indistinguishable."""
+    try:
+        return factory.read(iri)
+    except (OldapErrorNotFound, OldapErrorNoPermission) as error:
+        raise ExportSelectionNotFoundError("Staging selection not found.") from error
+
+
 class OldapStagingInventoryReader:
     """Read a permission-filtered StagingArea through oldaplib search APIs."""
 
@@ -173,7 +183,7 @@ class OldapStagingInventoryReader:
         factory = ResourceInstanceFactory(con=connection, project=project)
         selected_iri = Iri(selection_iri, validate=True)
         if kind is ExportKind.STAGING_FOLDER:
-            selected_folder = factory.read(selected_iri)
+            selected_folder = _read_staging_selection(factory, selected_iri)
             if not _class_is_or_extends(
                 selected_folder, Xsd_QName("shared:StagingFolder", validate=False)
             ):
@@ -190,7 +200,7 @@ class OldapStagingInventoryReader:
             area_iri = selected_iri
         else:
             raise ExportSnapshotError("Staging reader received a non-Staging kind.")
-        area = factory.read(area_iri)
+        area = _read_staging_selection(factory, area_iri)
         if not _class_is_or_extends(
             area, Xsd_QName("shared:StagingArea", validate=False)
         ):
