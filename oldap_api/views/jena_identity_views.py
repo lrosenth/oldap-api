@@ -4,10 +4,17 @@ import os
 import secrets
 from flask import Blueprint, jsonify, request
 from oldap_api.backend import backend_name
+from oldap_api.jena_diagnostics import register_jena_diagnostics
 from oldaplib.src.authentication import TokenCodec
 from oldaplib.src.helpers.oldaperror import OldapError
 
 jena_identity_bp = Blueprint("jena_identity", __name__)
+
+
+@jena_identity_bp.record_once
+def install_diagnostics(state):
+    """Both the API and the separate identity worker register this blueprint."""
+    register_jena_diagnostics(state.app)
 
 
 @jena_identity_bp.route("/internal/jena/identity", methods=["POST"])

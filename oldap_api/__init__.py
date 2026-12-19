@@ -67,7 +67,7 @@ def create_app():
     CORS(app,
          resources={r"/*": {"origins": allowed_origins or "*"}},
          supports_credentials=bool(allowed_origins),
-         expose_headers=["Content-Disposition"])
+         expose_headers=["Content-Disposition", "X-Request-ID"])
 
     # Token-based connections skip prefix discovery. Bootstrap before accepting
     # requests so a cold worker can serve a token issued by another process.

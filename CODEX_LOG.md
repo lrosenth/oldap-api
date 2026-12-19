@@ -1,3 +1,9 @@
+### Update 2026-12-19 01:59
+- Decisions: Correlate public API and private identity requests using opaque IDs and a dedicated logger. Keep error bodies, HTTP statuses and retry behavior unchanged.
+- Implementation: Added Flask timing hooks, CORS exposure, contract notes and isolated tests. A simulated Jena READ 503 reproduced the 58-byte hierarchy 500 and search 503. All 25 focused tests passed with both the editable library and public 1.2.15. OpenAPI validation passed.
+- Open: Local diagnostics only. The simulated error does not establish the cause of historical failures.
+- Risks/Assumptions: End-to-end IDs need compatible library and Java builds. Successful calls are logged only when OLDAP_JENA_DIAGNOSTICS=1.
+
 ### Update 2026-12-19 01:43
 - Decisions: Require oldaplib 1.2.15 in API 1.2.18.
 - Implementation: Refresh the dependency lock and API version markers. Keep third-party versions unchanged.

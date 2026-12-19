@@ -41,6 +41,30 @@ never deleted. Repeat stop is idempotent. External restarts require
 identity and Redis alive. Python source changes need this restart. A failure is
 reported; inspect logs and use `services-start` to restore dependencies.
 
+## HTTP diagnostics
+
+With the Jena backend, both Flask applications emit an opaque `X-Request-ID`
+response header. The public API generates a fresh ID for each request. The
+private identity callback accepts a 32-character lowercase hexadecimal ID
+from Jena. This has no effect on access checks, retries or response bodies.
+End-to-end correlation requires a matching library and Java service. With
+oldaplib 1.2.15 the ID stays within Flask.
+
+The dedicated `oldap_api.jena_diagnostics` logger records HTTP 5xx responses.
+For isolated reproduction, set `OLDAP_JENA_DIAGNOSTICS=1` before starting
+the test processes to include successful calls. Match `jena_http` records by
+`request_id`, service, static route template and status. The elapsed time in
+milliseconds ends when Flask prepares the response, before streaming. These
+records omit URL values, request and response bodies, credentials and query
+text. Existing access logs are separate.
+
+The offline tests use Python mocks for backend responses, including a failed
+Jena READ shared by the hierarchy and class-search scenarios.
+
+```sh
+.venv/bin/python -m pytest -q oldap_api/test/test_jena_backend.py oldap_api/test/test_jena_diagnostics.py
+```
+
 ## Native runtime
 
 Private directory: `~/Library/Application Support/OLDAP/local-jena/` (0700).
