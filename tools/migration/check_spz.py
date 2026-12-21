@@ -268,3 +268,97 @@ def dispose(call, check, editor, public, origin, output, first, second, model, f
         False,
     )
     discard(second, second["iri"], editor, 200)
+
+
+def check_published_link(call, check, editor, public, origin, info):
+    """Exercise link review against cached public reads and anonymous delivery."""
+    ns = "http://fasnacht.digital/ns/"
+    publication = "/archive/fasnacht/publication/"
+    route = publication + "link/"
+    detail = "/data/fasnacht/" + quote(info["iri"], safe="")
+    target = {"mediaIri": info["iri"], "parentIri": ns + "ModelObject"}
+    before = call("GET", detail, headers=public).json()
+    call(
+        "PUT",
+        "/data/fasnacht/fasnacht:ArchiveObject",
+        {
+            "iri": "ModelObject",
+            "schema:name": ["Model object@en"],
+            "fasnacht:publicationStatus": ns + "PublicationStatus#InProgress",
+            "oldap:attachedToRole": {"fasnacht:ArchiveMediaEditor": "DATA_DELETE"},
+        },
+        headers=editor,
+    )
+    call("POST", route + "preview", target, headers=editor, status=409)
+    publish = {"resourceIri": target["parentIri"], "permission": "DATA_VIEW"}
+    review = call("POST", publication + "preview", publish, headers=editor).json()
+    call(
+        "POST",
+        publication + "apply",
+        {**publish, "revision": review["revision"]},
+        headers={**editor, "Idempotency-Key": str(uuid4())},
+    )
+    call("POST", route + "preview", target, headers=public, status=403)
+    review = call("POST", route + "preview", target, headers=editor).json()
+    check("Published medium has no parent yet", not review["alreadyLinked"])
+    headers = {**editor, "Idempotency-Key": str(uuid4())}
+    command = {**target, "revision": review["revision"]}
+    call(
+        "POST",
+        route + "apply",
+        {**target, "revision": "0" * 64},
+        headers=headers,
+        status=409,
+    )
+
+    def projected_parents():
+        rows = call(
+            "POST",
+            "/data/search/fasnacht/class/fasnacht:ArchiveMediaObject",
+            {
+                "resourceIris": [info["iri"]],
+                "includeProperties": ["fasnacht:archiveMediaObjectOf"],
+            },
+            headers=public,
+        ).json()
+        return rows[0].get("fasnacht:archiveMediaObjectOf", [])
+
+    check("Public search before linking", not projected_parents())
+    result = call("POST", route + "apply", command, headers=headers).json()
+    replay = call("POST", route + "apply", command, headers=headers).json()
+    check("Idempotent published link", result == replay and not result["alreadyLinked"])
+    check(
+        "Public search after linking",
+        projected_parents() in (["fasnacht:ModelObject"], [target["parentIri"]]),
+    )
+    after = call("GET", detail, headers=public).json()
+    check(
+        "Published link leaves delivery and permissions intact",
+        after["fasnacht:archiveMediaObjectOf"] == ["fasnacht:ModelObject"]
+        and all(
+            after[key] == before[key]
+            for key in (
+                "oldap:attachedToRole",
+                "shared:assetId",
+                "fasnacht:publicationStatus",
+            )
+        )
+        and requests.head(origin + "/asset/" + info["assetId"], timeout=10).status_code
+        == 200,
+    )
+
+    current = call("POST", route + "preview", target, headers=editor).json()
+    check("Refreshed review confirms link", current["alreadyLinked"])
+    withdrawal = call(
+        "POST",
+        "/archive/fasnacht/return-to-staging/preview",
+        {"mediaIri": info["iri"]},
+        headers=editor,
+    ).json()
+    check(
+        "Published parent protects against withdrawal",
+        any(
+            row["iri"] == target["parentIri"] and row["reason"] == "RESOURCE_USE"
+            for row in withdrawal["blockers"]
+        ),
+    )

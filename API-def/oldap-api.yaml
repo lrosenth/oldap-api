@@ -7188,6 +7188,92 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PublicationApplyRequest'
+  /archive/{project}/publication/link/preview:
+    post:
+      operationId: previewPublishedMediaLink
+      summary: Review adding one published archive parent to a published medium.
+      description: Requires publication authority, UPDATE on all affected records and matching public grants.
+        Use distinct absolute IRIs. Retry an uncertain apply with the identical request and key.
+      security:
+      - AccessToken: []
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: *publicationProjectSchema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishedMediaLinkPreviewRequest'
+      responses:
+        '200':
+          description: Successful operation, never cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedMediaLinkPreview'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permission
+        '404':
+          description: Unavailable resource
+        '409':
+          description: Ineligible relationship, stale review or conflicting key
+        '413':
+          description: Request exceeds 8192 bytes
+        '503':
+          description: Publication service unavailable
+  /archive/{project}/publication/link/apply:
+    post:
+      operationId: applyPublishedMediaLink
+      summary: Commit a reviewed link without changing publication or access.
+      description: Requires publication authority, UPDATE on all affected records and matching public grants.
+        Use distinct absolute IRIs. Retry an uncertain apply with the identical request and key.
+      security:
+      - AccessToken: []
+      parameters:
+      - name: project
+        in: path
+        required: true
+        schema: *publicationProjectSchema
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishedMediaLinkApplyRequest'
+      responses:
+        '200':
+          description: Successful operation, never cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedMediaLinkResult'
+        '400':
+          description: Invalid request
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permission
+        '404':
+          description: Unavailable resource
+        '409':
+          description: Ineligible relationship, stale review or conflicting key
+        '413':
+          description: Request exceeds 8192 bytes
+        '503':
+          description: Publication service unavailable
   /archive/{project}/publication/operations/{operationId}:
     get:
       operationId: publicationOperation
@@ -7493,6 +7579,40 @@ components:
       required:
       - enabled
       - canPublish
+    PublishedMediaLinkPreviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaIri: *publicationIriSchema
+        parentIri: *publicationIriSchema
+      required: [mediaIri, parentIri]
+    PublishedMediaLinkPreview:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaIri: *publicationIriSchema
+        parentIri: *publicationIriSchema
+        revision: { type: string, pattern: '^[a-f0-9]{64}$' }
+        alreadyLinked: { type: boolean }
+      required: [mediaIri, parentIri, revision, alreadyLinked]
+    PublishedMediaLinkApplyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaIri: *publicationIriSchema
+        parentIri: *publicationIriSchema
+        revision: { type: string, pattern: '^[a-f0-9]{64}$' }
+      required: [mediaIri, parentIri, revision]
+    PublishedMediaLinkResult:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaIri: *publicationIriSchema
+        parentIri: *publicationIriSchema
+        alreadyLinked: { type: boolean }
+        operationId: { type: string, format: uuid }
+        state: { type: string, enum: [committed] }
+      required: [mediaIri, parentIri, alreadyLinked, operationId, state]
     PublicationPreviewRequest:
       type: object
       additionalProperties: false

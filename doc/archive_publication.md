@@ -11,6 +11,27 @@ Authenticated, no-store endpoints under `/archive/{project}/publication`:
 - GET `operations/{operationId}`: owner-scoped confirmed result, rechecking current
   publisher membership and visibility; 404 is not proof that an in-flight call failed.
 
+### Add a published parent
+
+Use POST `link/preview` under the same prefix with distinct absolute
+`mediaIri` and `parentIri`. The publisher must have UPDATE on the medium,
+the proposed parent and all current parents. Every participant must already
+be published with matching public access. The review returns the pair,
+`revision` and `alreadyLinked`. An existing relation needs no write.
+
+POST `link/apply` with only those IRIs and the reviewed revision, supplying a
+fresh UUID `Idempotency-Key`. A successful result identifies the pair,
+`operationId`, `state` (committed) and whether the relation already existed.
+An uncertain response requires replaying that exact body and key. Link
+receipts are separate from the ordinary publication operations endpoint.
+Review again on conflict. The additive transaction retains the asset,
+existing references, publication status and public permissions. Generic
+metadata edits cannot modify published links. A linked parent counts as
+resource use and blocks return to staging. There is no unlink operation
+in this command.
+
+### Configuration
+
 The service in oldaplib resolves classes, roles, status and media-to-root relation
 from `projects.<project>.publication` in OLDAP_ARCHIVE_POLICY_FILE. No project names
 or vocabularies are embedded in backend code. Public schema: API-def/oldap-api.yaml.
@@ -82,11 +103,15 @@ PYTHONPATH="$PWD" .venv/bin/python tools/migration/probe_api_jena.py \
 ```
 
 Replace the final option with `--spz` for a generated ring and wave or
-`--spz /absolute/path/to/model.spz` for two independent uploads of one
+`--spz /absolute/path/to/model.spz` for independent uploads of one
 approved capture. Use a fresh output directory each time. The probe enables
 SPZ only in its own media process. It checks private staging, both original
 ZIP exports, archive transformation, direct upload, publication, exact
 origin and range headers via Caddy, withdrawal and guarded disposal.
+A third upload stays linked to a published archive object until the
+disposable fixture is removed. Verify refreshed anonymous search and
+detail, unchanged access, rejected stale review, idempotent replay and
+blocked withdrawal.
 The API, identity verifier, Jena, Redis, helper and export worker use temporary
 local state. No production data, VPN or preconfigured login is required.
 

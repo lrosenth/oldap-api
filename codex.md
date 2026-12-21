@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Add parents to published media through [reviewed publication links](doc/archive_publication.md#add-a-published-parent). Keep link receipts separate from publication receipts.
+
 - Run the [isolated 3D lifecycle](doc/archive_publication.md#isolated-acceptance) with the Jena probe’s `--glb FILE` or `--spz [FILE]` option. SPZ without a file creates two synthetic subjects. Keep output private.
 
 - Home runs API 1.2.16 with oldaplib 1.2.14 with page statistics enabled. Production uses API 1.2.16 and FasnachtsPage 0.1.69 with DB-IP Country Lite. See oldap-setup/docs/production-statistics-20261215.md for rollback.

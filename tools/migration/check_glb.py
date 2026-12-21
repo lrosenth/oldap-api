@@ -253,7 +253,13 @@ def check_model(call, check, create_connection, base, password, output, glb, spz
     """Exercise the complete authorized lifecycle without contacting live services."""
     splats = spz is not None
     if splats:
-        from check_spz import captures, check_delivery, direct_upload, dispose
+        from check_spz import (
+            captures,
+            check_delivery,
+            check_published_link,
+            direct_upload,
+            dispose,
+        )
 
         model, second = captures(spz, output)
     else:
@@ -438,6 +444,10 @@ def check_model(call, check, create_connection, base, password, output, glb, spz
             sibling = direct_upload(
                 call, check, editor, origin, second, info, transform
             )
+            # A linked public medium cannot be returned. Keep its lifecycle
+            # separate from both guarded-discard cases on this disposable stack.
+            linked = direct_upload(call, check, editor, origin, second, info, transform)
+            check_published_link(call, check, editor, public, origin, linked)
         route = "/archive/fasnacht/return-to-staging/"
         state = call(
             "POST", route + "preview", {"mediaIri": iri}, headers=editor

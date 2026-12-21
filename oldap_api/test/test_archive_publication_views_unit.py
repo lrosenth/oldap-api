@@ -109,6 +109,8 @@ class PublicationViewsTest(unittest.TestCase):
             ("capabilities", "GET", "capabilities"),
             ("preview", "POST", "preview"),
             ("apply", "POST", "apply"),
+            ("link/preview", "POST", "preview_link"),
+            ("link/apply", "POST", "apply_link"),
             ("operations/id", "GET", "operation"),
         ]:
             path = "/archive/museum/publication/" + suffix
@@ -141,3 +143,93 @@ class PublicationViewsTest(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json["code"], "INVALID_REQUEST")
         transaction.assert_not_called()
+
+    def test_published_link_review_and_commit(self):
+        """Only an additive command and its reviewed revision reach the service."""
+        service = MagicMock()
+        route = "/archive/museum/publication/link/"
+        pair = {"mediaIri": "urn:test:medium", "parentIri": "urn:test:object"}
+        key = "00000000-0000-4000-8000-000000000002"
+        command = {**pair, "revision": "a" * 64}
+        service.preview_link.return_value = {**command, "alreadyLinked": False}
+        service.apply_link.return_value = {
+            **pair,
+            "operationId": key,
+            "state": "committed",
+            "alreadyLinked": False,
+        }
+        with patch.object(views, "publication_service", return_value=service):
+            preview = self.client.post(route + "preview", json=pair)
+            result = self.client.post(
+                route + "apply", json=command, headers={"Idempotency-Key": key}
+            )
+        for response, method in (
+            (preview, service.preview_link),
+            (result, service.apply_link),
+        ):
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json, method.return_value)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+        service.preview_link.assert_called_once_with(pair)
+        service.apply_link.assert_called_once_with(command, key)
+
+    def test_published_link_rejects_invalid_targets_and_mutation_fields(self):
+        """Bad inputs and missing keys fail before the library opens a transaction."""
+        route = "/archive/museum/publication/link/"
+        pair = {"mediaIri": "urn:test:medium", "parentIri": "urn:test:object"}
+        command = {**pair, "revision": "a" * 64}
+        headers = {"Idempotency-Key": "00000000-0000-4000-8000-000000000002"}
+        with (
+            patch.object(views, "authenticated_connection", return_value=object()),
+            patch("oldaplib.src.archive_repository.ResourceInstanceFactory"),
+            patch(
+                "oldaplib.src.archive_publication.resource_transaction"
+            ) as transaction,
+        ):
+            for invalid in (
+                pair["mediaIri"],
+                None,
+                [],
+                "relative",
+                "http://[",
+                "urn:test:<medium>",
+            ):
+                for endpoint in ("preview", "apply"):
+                    response = self.client.post(
+                        route + endpoint,
+                        json={**pair, "parentIri": invalid},
+                        headers=headers,
+                    )
+                    self.assertEqual(response.status_code, 400)
+            for invalid in (
+                pair,
+                {**command, "permission": "DATA_VIEW"},
+                {**command, "revision": ""},
+            ):
+                self.assertEqual(
+                    self.client.post(
+                        route + "apply", json=invalid, headers=headers
+                    ).status_code,
+                    400,
+                )
+            self.assertEqual(
+                self.client.post(route + "apply", json=command).status_code, 400
+            )
+            transaction.assert_not_called()
+
+    def test_published_link_rejects_oversize_payload_and_hides_denied_targets(self):
+        """The shared envelope must not disclose resource or role details."""
+        service = MagicMock()
+        pair = {"mediaIri": "urn:test:medium", "parentIri": "urn:test:object"}
+        route = "/archive/museum/publication/link/preview"
+        service.preview_link.side_effect = OldapErrorNoPermission("urn:private:role")
+        with patch.object(views, "publication_service", return_value=service):
+            oversized = self.client.post(
+                route, json={**pair, "parentIri": "urn:test:" + "a" * 8192}
+            )
+            self.assertEqual(oversized.status_code, 413)
+            denied = self.client.post(route, json=pair)
+            self.assertEqual(denied.status_code, 403)
+            self.assertNotIn("urn:private", denied.text)
+            self.assertEqual(denied.headers["Cache-Control"], "no-store")
+        service.preview_link.assert_called_once_with(pair)

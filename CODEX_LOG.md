@@ -1,3 +1,9 @@
+### Update 2026-12-22 00:03
+- Decisions: Expose the additive oldaplib publication link command without relaxing generic edits or withdrawing assets.
+- Implementation: Added authenticated preview/apply, OpenAPI schemas, docs and tests. OpenAPI validation, 47 unit tests, 22 subtests and 152 disposable synthetic SPZ checks passed, including cached public reads and idempotent replay.
+- Open: Coordinate release with the library and archive client. No deployment.
+- Risks/Assumptions: A published parent blocks return to staging. Removing links is outside this command.
+
 ### Update 2026-12-21 23:02
 - Decisions: Extend the disposable model probe. Existing search and lookup projections handle SPZ without API or schema changes.
 - Implementation: Added synthetic and local SPZ paths for direct and staged publication, original exports, private previews, Caddy, independent withdrawal and guarded deletion. Piccolo C and synthetic SPZ each passed 138 checks. GLB passed 57 checks and media lookup passed 15 tests.
