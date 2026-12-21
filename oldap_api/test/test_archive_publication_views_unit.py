@@ -118,3 +118,26 @@ class PublicationViewsTest(unittest.TestCase):
             self.assertEqual(
                 app.test_client().open(path, method=method).status_code, 401
             )
+
+    def test_publication_rejects_glb_identity_overrides(self):
+        """A publication command may not reclassify the reviewed archive asset."""
+        with (
+            patch.object(views, "authenticated_connection", return_value=object()),
+            patch("oldaplib.src.archive_repository.ResourceInstanceFactory"),
+            patch(
+                "oldaplib.src.archive_publication.resource_transaction"
+            ) as transaction,
+        ):
+            response = self.client.post(
+                "/archive/museum/publication/apply",
+                json={
+                    "resourceIri": "urn:test:model",
+                    "permission": "DATA_VIEW",
+                    "revision": "a" * 64,
+                    "shared:originalMimeType": "model/gltf-binary",
+                },
+                headers={"Idempotency-Key": "00000000-0000-4000-8000-000000000001"},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json["code"], "INVALID_REQUEST")
+        transaction.assert_not_called()

@@ -5107,9 +5107,10 @@ paths:
         Validates that the authenticated user may create data in the project and
         update the selected StagingArea/folder pair. Returns server-owned upload
         configuration such as the media path, default role permission, and quota.
-        Clients must not choose or override these trusted values. The protected
-        Mobile inbox is intentionally rejected by this endpoint; its resumable
-        upload workflow uses the dedicated mobile-upload API.
+        Clients must not choose or override these trusted values. For single GLB
+        uploads, the media helper validates the binary and supplies the dataset
+        metadata. The target request still carries only area and folder IRIs.
+        The protected Mobile inbox requires the dedicated resumable upload API.
       security:
         - AccessToken: [ ]
       parameters:
@@ -5308,6 +5309,9 @@ paths:
         property from its saved catalogue metadata. This preserves rich values
         such as linked dates and original extraction records. Explicit values
         are validated normally. All mutations commit or roll back together.
+        For staged GLB models, preserve `shared:MediaObject` and supply the
+        archive description and placement as for other media. Do not resubmit
+        the file or replace its asset ID, checksum, MIME or HTTP derivative.
       security:
         - AccessToken: [ ]
       parameters:
@@ -5626,7 +5630,7 @@ paths:
 
   /data/mediaobject/id/{id}:
     get:
-      summary: Get a media object (class MediaObject) or a subclass thereof by object id
+      summary: Resolve a readable media object by asset ID
       description: >
         Missing media return HTTP 404 with message "MediaObject not found",
         whether the lookup returns no result or raises a not-found error.
@@ -5642,108 +5646,21 @@ paths:
             type: string
       responses:
         "200":
-          description: "OK"
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  iri:
-                    type: string
-                    format: iri
-                    description: The IRI of the media object
-                  graph:
-                    schema:
-                      type: string
-                    description: The graph (equivalent to the project shortname)
-                  permval:
-                    schema:
-                      type: integer
-                    description: The permission value
-                  "oldap:createdBy":
-                    schema:
-                      type: string
-                    description: an Iri of the user that created this media object
-                  "oldap:creationDate":
-                    schema:
-                      type: string
-                    format: date-time
-                    description: Date when the media object has been created
-                  "oldap:lastModifiedBy":
-                    schema:
-                      type: string
-                    description: User that modified the media object
-                  "oldap:lastModificationDate":
-                    schema:
-                      type: string
-                    format: date-time
-                    description: Date when the media object was last modified
-                  "shared:assetId":
-                    schema:
-                      type: string
-                    description: ID of the media object
-                  "shared:originalName":
-                    schema:
-                      type: string
-                    description: Original file name
-                  "dcterms:type":
-                    schema:
-                      type: string
-                      enum:
-                        - dcmitype:Collection
-                        - dcmitype:Dataset
-                        - dcmitype:StillImage
-                        - dcmitype:Image
-                        - dcmitype:MovingImage
-                        - dcmitype:Sound
-                        - dcmitype:Text
-                    description: The dcmitype
-                  "shared:mediaAccessMode":
-                    type: string
-                    enum:
-                      - local
-                      - external
-                    description: Whether the media object is managed locally or references external media.
-                  "shared:originalMimeType":
-                    type: string
-                    description: original MIME type
-                  "shared:serverUrl":
-                    type: string
-                    description: URL of the server where to find the object
-                  "shared:path":
-                    type: string
-                    description: local path on the media server
-                  "shared:protocol":
-                    type: string
-                    enum:
-                      - iiif
-                      - http
-                      - custom
-                    description: The protocol to be used to request the media file
-                  "shared:mediaUrl":
-                    type: string
-                    format: uri
-                    description: Direct URL for externally linked media objects.
-                  "shared:thumbnailUrl":
-                    type: string
-                    format: uri
-                    description: Thumbnail URL for externally linked media objects.
-                  token:
-                    type: string
-                    description: Short-lived typ=media capability JWT for this local asset, signed independently from API access tokens.
-                additionalProperties: true
+          $ref: '#/components/responses/MediaObjectLookup'
         "400":
           $ref: '#/components/responses/BadRequest'
-        "403":
+        "401":
           $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalServerError'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /data/mediaobject/iri/{iri}:
     get:
-      summary: Get a media object (class MediaObject) or a subclass thereof by object id
+      summary: Resolve a readable media object by resource IRI
       description: >
         Missing media return HTTP 404 with message "MediaObject not found",
         whether the lookup returns no result or raises a not-found error.
@@ -5759,85 +5676,17 @@ paths:
             type: string
       responses:
         "200":
-          description: "OK"
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  "oldap:createdBy":
-                    type: string
-                    description: IRI of the user that created this media object
-                  "oldap:creationDate":
-                    type: string
-                    format: date-time
-                    description: Date when the media object has been created
-                  "oldap:lastModifiedBy":
-                    type: string
-                    description: User that modified the media object
-                  "oldap:lastModificationDate":
-                    type: string
-                    format: date-time
-                    description: Date when the media object was last modified
-                  "shared:assetId":
-                    type: string
-                    description: ID of the media object
-                  "shared:originalName":
-                    type: string
-                    description: Original file name
-                  "dcterms:type":
-                    type: string
-                    description: The dcmitype
-                    enum:
-                      - dcmitype:Collection
-                      - dcmitype:Dataset
-                      - dcmitype:StillImage
-                      - dcmitype:Image
-                      - dcmitype:MovingImage
-                      - dcmitype:Sound
-                      - dcmitype:Text
-                  "shared:mediaAccessMode":
-                    type: string
-                    enum:
-                      - local
-                      - external
-                    description: Whether the media object is managed locally or references external media.
-                  "shared:originalMimeType":
-                    type: string
-                    description: original MIME type
-                  "shared:serverUrl":
-                    type: string
-                    description: URL of the server where to find the object
-                  "shared:path":
-                    type: string
-                    description: local path on the media server
-                  "shared:protocol":
-                    type: string
-                    enum:
-                      - iiif
-                      - http
-                      - custom
-                    description: The protocol to be used to request the media file
-                  "shared:mediaUrl":
-                    type: string
-                    format: uri
-                    description: Direct URL for externally linked media objects.
-                  "shared:thumbnailUrl":
-                    type: string
-                    format: uri
-                    description: Thumbnail URL for externally linked media objects.
-                  token:
-                    type: string
-                    description: Short-lived typ=media capability JWT for this local asset, signed independently from API access tokens.
-                additionalProperties: true
+          $ref: '#/components/responses/MediaObjectLookup'
         "400":
           $ref: '#/components/responses/BadRequest'
-        "403":
+        "401":
           $ref: '#/components/responses/Unauthorized'
         "404":
           $ref: '#/components/responses/NotFound'
         "500":
           $ref: '#/components/responses/InternalServerError'
+        "503":
+          $ref: '#/components/responses/ServiceUnavailable'
 
 
   /archive/{project}/staging-proposal:
@@ -9850,7 +9699,10 @@ components:
           type: boolean
           default: false
           description: >
-            Add an authorized delivery description for readable MediaObjects.
+            Add an authorized delivery description for supported images.
+            Local HTTP assets such as GLB return null. Request `dcterms:type`
+            and `shared:originalMimeType` explicitly for classification and use
+            a media lookup when the reader opens the model.
             Internal token source fields are not added to the public summary
             unless separately listed in `includeProperties`.
 
@@ -10802,6 +10654,71 @@ components:
         referrers: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
         devices: {type: array, items: {$ref: '#/components/schemas/PageViewCount'}}
   responses:
+    MediaObjectLookup:
+      description: >
+        Authorized media metadata. For local GLB assets, identify the model by
+        both `dcterms:type` and `shared:originalMimeType`. Other datasets remain
+        distinct. Use the short-lived media capability for HTTP asset delivery
+        at `/asset/{assetId}` on the configured media server.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+            properties:
+              iri: {type: string, description: Media resource IRI or QName}
+              graph: {type: string, description: Project data graph}
+              permval: {type: integer, description: Effective permission value}
+              "oldap:createdBy": {type: string}
+              "oldap:creationDate": {type: string, format: date-time}
+              "oldap:lastModifiedBy": {type: string}
+              "oldap:lastModificationDate": {type: string, format: date-time}
+              "shared:assetId": {type: string}
+              "shared:originalName": {type: string}
+              "dcterms:type":
+                type: string
+                enum:
+                  - dcmitype:Collection
+                  - dcmitype:Dataset
+                  - dcmitype:StillImage
+                  - dcmitype:Image
+                  - dcmitype:MovingImage
+                  - dcmitype:Sound
+                  - dcmitype:Text
+              "shared:mediaAccessMode": {type: string, enum: [local, external]}
+              "shared:originalMimeType": {type: string}
+              "shared:serverUrl": {type: string}
+              "shared:path": {type: string, description: Relative storage path}
+              "shared:protocol": {type: string, enum: [iiif, http, custom]}
+              "shared:derivativeName": {type: string}
+              "shared:checksum":
+                type: array
+                items: {type: string}
+                description: SHA-256 of the uploaded original when recorded.
+              "shared:mediaUrl": {type: string, format: uri}
+              "shared:thumbnailUrl": {type: string, format: uri}
+              token:
+                type: string
+                description: Short-lived typ=media capability JWT signed independently from API access tokens.
+          examples:
+            staticModel:
+              summary: A local, self-contained GLB model
+              value:
+                iri: "urn:uuid:00000000-0000-4000-8000-000000000001"
+                graph: "museum:data"
+                permval: 2
+                dcterms:type: dcmitype:Dataset
+                shared:assetId: model-1
+                shared:mediaAccessMode: local
+                shared:originalName: Instrument.glb
+                shared:originalMimeType: model/gltf-binary
+                shared:protocol: http
+                shared:serverUrl: https://media.example/
+                shared:path: museum/model3d
+                shared:derivativeName: web.glb
+                shared:checksum: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+                token: example-media-capability
+
     ArchiveReturnError:
       description: Return request rejected or commit outcome unknown. Review again after a conflict.
       content:

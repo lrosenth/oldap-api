@@ -99,3 +99,27 @@ def test_capability_opt_in_preserves_legacy_shape_and_detects_missing_library():
         policy.enabled = False
         lookup.return_value = object()
         assert api.get(opt_in).json["supportsReturnToStaging"] is False
+
+
+def test_return_rejects_glb_storage_overrides():
+    """A private return changes placement without accepting new file identity."""
+    operation_id = str(uuid4())
+    body = {
+        "mediaIri": "urn:test:model",
+        "targetFolderIri": "urn:test:private",
+        "revision": "a" * 64,
+        "shared:derivativeName": "web.glb",
+    }
+    with (
+        patch.object(views, "authenticated_connection", return_value=object()),
+        patch("oldaplib.src.archive_repository.ResourceInstanceFactory"),
+        patch("oldaplib.src.archive_return.resource_transaction") as transaction,
+    ):
+        response = client().post(
+            "/archive/museum/return-to-staging/apply",
+            json=body,
+            headers={"Idempotency-Key": operation_id},
+        )
+    assert response.status_code == 400
+    assert response.json["code"] == "INVALID_REQUEST"
+    transaction.assert_not_called()

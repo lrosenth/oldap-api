@@ -122,3 +122,9 @@ not current RDF on every GET/Range request. Permission changes prevent new links
 this is not instant revocation of already issued links or bytes already sent.
 No JWT format, worker schema, public job API or CaptureApp request changes are
 introduced. Policy rollout and production HTTP/Range acceptance remain separate.
+
+Staging resolves compact resource identifiers through the caller's OLDAP
+namespace context before joining folder, parent, media and reference IRIs
+to the selection. New snapshots use absolute resource identities. Literal
+metadata is unchanged. If an older snapshot with compact identifiers fails
+download reauthorization, regenerate the export.

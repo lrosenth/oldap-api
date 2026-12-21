@@ -32,3 +32,44 @@ path parameter. Supply `archiveUnitIri`, `expectedModificationDate` from the sou
 It checks editor and resource permissions, retains existing public visibility through
 the publication command, and rejects stale or incompatible transfers. The same image
 can be catalogued once. After a lost response, reload the source by IRI to check its class.
+
+## GLB models
+
+Upload a self-contained GLB through the media server with `targetFormat=GLB`,
+`resourceClass=shared:StagingMediaObject`, project ID and authorized staging area
+and folder IRIs. For class searches request `dcterms:type` and
+`shared:originalMimeType` in `includeProperties`. Identify models by
+`dcmitype:Dataset` together with `model/gltf-binary`. HTTP assets have no
+IIIF delivery projection. Resolve them through `GET /data/mediaobject/id/{id}`
+or `GET /data/mediaobject/iri/{iri}` with the IRI encoded as one path segment.
+Use the returned asset token for private delivery. Keep API credentials out
+of asset URLs.
+
+Transform the staging resource in place with `preserveClass=shared:MediaObject`
+and link the archive unit via `shared:hasMediaObject`. In Fasnacht the target
+is `fasnacht:ArchiveMediaObject`. The draft stays private until publication.
+Use the ordinary publication and return preview/apply operations. Return
+removes the unit link and restores folder placement. New public lookups and
+anonymous asset requests then return 404. Previously issued asset tokens can
+still work until their configured expiry. Both ZIP exports preserve the
+original bytes. GLB ZIP import and image catalogue commands remain unsupported
+for models.
+
+### Isolated acceptance
+
+Run from oldap-api with the sibling oldaplib, oldap-tools, oldap-setup and
+oldap-mediaserver checkouts, their local dependencies (including the Node
+validator), Java, redis-server and Caddy installed. Supply a local test model
+up to 32 MiB. The probe creates disposable services and uses a six-second
+media token lifetime to check expiry.
+
+```sh
+PYTHONPATH="$PWD" .venv/bin/python tools/migration/probe_api_jena.py \
+  --java "$(command -v java)" \
+  --jar "$PWD/../oldaplib/dist/jena-service-1.2.6/lib/fuseki-server.jar" \
+  --java-heap-mb 1024 --output "$(mktemp -d)/probe" \
+  --glb /absolute/path/to/approved-model.glb
+```
+
+Inspect `results.json` for the checks. Keep the output directory private
+and remove it after review. It contains model copies, ZIPs and credential logs.

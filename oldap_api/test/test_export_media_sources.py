@@ -54,8 +54,24 @@ def response_item() -> dict:
     }
 
 
-def test_resolver_uses_exact_internal_route_and_purpose_specific_token():
-    session = FakeSession(FakeResponse({"items": [response_item()]}))
+@pytest.mark.parametrize(
+    ("base", "name", "mime"),
+    [
+        ("museum/image", "One.jpg", "image/jpeg"),
+        ("museum/model3d/staging", "Flöte 01.GLB", "model/gltf-binary"),
+    ],
+)
+def test_resolver_uses_exact_internal_route_and_purpose_specific_token(
+    base, name, mime
+):
+    """Resolve the named original and preserve mediahelper's authoritative facts."""
+    source = LocalBinaryReference(MEDIA_IRI, "asset-one", base, name)
+    item = response_item() | {
+        "storagePath": f"{base}/asset-one/original/{name}",
+        "originalName": name,
+        "originalMimeType": mime,
+    }
+    session = FakeSession(FakeResponse({"items": [item]}))
     resolver = MediaBinarySourceResolver(
         secret=SECRET,
         media_internal_url="http://media.internal",
@@ -63,9 +79,13 @@ def test_resolver_uses_exact_internal_route_and_purpose_specific_token():
         session=session,
     )
 
-    result = resolver.resolve((reference(),))
-
-    assert result[MEDIA_IRI].size_bytes == 12_345
+    binary = resolver.resolve((source,))[MEDIA_IRI]
+    assert binary.asset_id == source.asset_id
+    assert binary.original_name == name
+    assert binary.original_mime_type == mime
+    assert binary.storage_path == item["storagePath"]
+    assert binary.sha256 == item["sha256"]
+    assert binary.size_bytes == item["sizeBytes"]
     url, request = session.calls[0]
     assert url == "http://media.internal/internal/export-sources/resolve"
     assert request["json"] == {
@@ -73,8 +93,8 @@ def test_resolver_uses_exact_internal_route_and_purpose_specific_token():
             {
                 "mediaIri": MEDIA_IRI,
                 "assetId": "asset-one",
-                "storagePathCandidate": "museum/image",
-                "originalName": "One.jpg",
+                "storagePathCandidate": base,
+                "originalName": name,
             }
         ]
     }

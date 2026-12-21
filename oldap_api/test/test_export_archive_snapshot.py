@@ -312,8 +312,14 @@ def test_unreadable_link_becomes_opaque_warning_without_binary() -> None:
     assert "binarySource" not in hidden_row
 
 
+@pytest.mark.parametrize(
+    ("name", "mime"),
+    [("portrait.tif", "image/tiff"), ("Piccolo.glb", "model/gltf-binary")],
+)
 def test_oldap_reader_uses_requester_connection_and_resolves_profile_labels(
     monkeypatch,
+    name,
+    mime,
 ) -> None:
     connection = SimpleNamespace(context_name="DEFAULT")
     status = "urn:uuid:11111111-2222-4333-8444-555555555555"
@@ -341,13 +347,20 @@ def test_oldap_reader_uses_requester_connection_and_resolves_profile_labels(
                         "schema:about": [subject],
                     }
                 ]
+            assert {
+                "shared:assetId",
+                "shared:originalName",
+                "shared:originalMimeType",
+                "shared:path",
+                "shared:checksum",
+            } <= {str(prop) for prop in kwargs["includeProperties"]}
             return [
                 {
                     "iri": [MEDIA],
                     "shared:mediaAccessMode": ["local"],
                     "shared:assetId": ["asset-portrait"],
-                    "shared:originalName": ["portrait.tif"],
-                    "shared:originalMimeType": ["image/tiff"],
+                    "shared:originalName": [name],
+                    "shared:originalMimeType": [mime],
                     "shared:path": ["museum/portrait"],
                     "shared:checksum": ["a" * 64],
                     "museum:publicationStatus": [status],
@@ -365,6 +378,9 @@ def test_oldap_reader_uses_requester_connection_and_resolves_profile_labels(
     assert result.units[0].metadata == {"subjects": {subject: "Posters"}}
     assert result.units[0].name == "Posters"
     assert result.units[0].title == {"en": "Posters"}
+    assert result.media[0].original_name == name
+    assert result.media[0].original_mime_type == mime
+    assert result.media[0].recorded_checksum == "a" * 64
     assert result.media[0].metadata == {"publication_status": {status: "Published"}}
     assert result.media[0].unit_iris == (ROOT,)
     assert result.unavailable_media == (UnavailableArchiveMediaRecord(HIDDEN, (ROOT,)),)

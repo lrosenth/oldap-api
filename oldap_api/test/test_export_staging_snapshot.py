@@ -22,6 +22,7 @@ from oldap_api.exports.staging_snapshot import (
     StagingSnapshotProjector,
 )
 from oldap_api.exports import staging_snapshot
+from oldaplib.src.helpers.context import Context
 from oldaplib.src.xsd.iri import Iri
 from oldaplib.src.xsd.xsd_qname import Xsd_QName
 
@@ -126,8 +127,8 @@ class FakeBinaryResolver:
                 asset_id=item.asset_id,
                 storage_path=f"{item.storage_path_candidate}/{item.asset_id}/original/{item.original_name}",
                 original_name=item.original_name,
-                original_mime_type=(
-                    "audio/wav" if item.original_name.endswith(".wav") else "image/jpeg"
+                original_mime_type={"wav": "audio/wav", "glb": "model/gltf-binary"}.get(
+                    item.original_name.rsplit(".", 1)[-1], "image/jpeg"
                 ),
                 size_bytes=self.sizes[item.asset_id],
                 sha256={
@@ -302,18 +303,34 @@ def test_download_authorizer_rechecks_every_frozen_included_media() -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("name", "mime", "selection"),
+    [
+        ("One.jpg", "image/jpeg", FOLDER),
+        ("Piccolo.glb", "model/gltf-binary", "https://example.org/models/folder"),
+        ("Piccolo.glb", "model/gltf-binary", "model:folder"),
+    ],
+)
 def test_oldap_reader_uses_requester_connection_for_folder_area_and_searches(
     monkeypatch,
+    name,
+    mime,
+    selection,
 ):
+    """Absolute and compact selections must match compact search identities."""
     calls = []
-    connection = SimpleNamespace(context_name="DEFAULT")
+    connection = SimpleNamespace(context_name="staging_export_reader")
+    base = "https://example.org/models/"
+    Context(name=connection.context_name)["model"] = base
+    folder = FOLDER if selection == FOLDER else "model:folder"
+    expected_folder = FOLDER if selection == FOLDER else base + "folder"
 
     class VisibleFolder:
         name = Xsd_QName("shared:StagingFolder", validate=False)
         superclass = {}
 
         def get(self, key):
-            return {Iri(AREA)} if str(key) == "shared:inStagingArea" else None
+            return {Iri("model:area")} if str(key) == "shared:inStagingArea" else None
 
     class VisibleArea:
         name = Xsd_QName("shared:StagingArea", validate=False)
@@ -328,7 +345,11 @@ def test_oldap_reader_uses_requester_connection_for_folder_area_and_searches(
 
         def read(self, iri):
             calls.append(("read", str(iri)))
-            return VisibleFolder() if str(iri) == FOLDER else VisibleArea()
+            return (
+                VisibleFolder()
+                if str(iri) in {selection, expected_folder}
+                else VisibleArea()
+            )
 
     class FakeResourceInstance:
         @staticmethod
@@ -338,44 +359,77 @@ def test_oldap_reader_uses_requester_connection_for_folder_area_and_searches(
             if str(kwargs["resClass"]) == "shared:StagingFolder":
                 return [
                     {
-                        "iri": [FOLDER],
+                        "iri": [Iri(folder)],
                         "schema:name": ["Posters"],
-                        "shared:inStagingFolder": [TOP],
+                        "shared:inStagingFolder": [Xsd_QName("model:top")],
                     }
                 ]
+            assert {
+                "shared:assetId",
+                "shared:originalName",
+                "shared:originalMimeType",
+                "shared:path",
+                "shared:checksum",
+            } <= {str(prop) for prop in kwargs["includeProperties"]}
             return [
                 {
-                    "iri": ["urn:uuid:00000000-0000-4000-8000-000000000001"],
-                    "shared:inStagingFolder": [FOLDER],
+                    "iri": ["model:original"],
+                    "shared:inStagingFolder": [
+                        Xsd_QName(folder) if selection != FOLDER else FOLDER
+                    ],
                     "shared:mediaAccessMode": ["local"],
                     "shared:assetId": ["asset-one"],
-                    "shared:originalName": ["One.jpg"],
-                    "shared:originalMimeType": ["image/jpeg"],
+                    "shared:originalName": [name],
+                    "shared:originalMimeType": [mime],
                     "shared:path": ["museum/source/one"],
                     "shared:checksum": ["1" * 64],
-                    "schema:comment": ["Visible note"],
+                    "schema:comment": ["model:literal"],
                 }
             ]
 
     monkeypatch.setattr(staging_snapshot, "ResourceInstanceFactory", FakeFactory)
     monkeypatch.setattr(staging_snapshot, "ResourceInstance", FakeResourceInstance)
 
-    result = OldapStagingInventoryReader().read(
-        connection,
+    reader = OldapStagingInventoryReader()
+    arguments = dict(
         project_short_name="museum",
         kind=ExportKind.STAGING_FOLDER,
-        selection_iri=FOLDER,
+        selection_iri=selection,
         profile=profile(),
     )
+    result = reader.read(connection, **arguments)
 
-    assert result.area == StagingAreaRecord(AREA, "Museum Staging")
-    assert result.media[0].metadata == {"curatorial_note": "Visible note"}
+    assert result.area == StagingAreaRecord(base + "area", "Museum Staging")
+    assert result.folders == (
+        StagingFolderRecord(expected_folder, "Posters", base + "top"),
+    )
+    assert result.media[0].metadata == {"curatorial_note": "model:literal"}
     assert calls == [
-        ("read", FOLDER),
-        ("read", AREA),
+        ("read", selection),
+        ("read", "model:area"),
         ("search", "shared:StagingFolder"),
         ("search", "shared:StagingMediaObject"),
     ]
+
+    snapshot = StagingSnapshotProjector(reader, FakeBinaryResolver()).project(
+        connection,
+        export_id=EXPORT_ID,
+        requested_by_iri="https://example.org/users/alice",
+        generated_at=NOW,
+        **arguments,
+    )
+    assert snapshot.selection.selection_iri == expected_folder
+    (entry,) = snapshot.manifest.to_dict()["media"]
+    assert entry["mediaIri"] == base + "original"
+    assert entry["containerIri"] == expected_folder
+    assert entry["binarySource"]["originalName"] == name
+    assert entry["binarySource"]["originalMimeType"] == mime
+    assert entry["binarySource"]["recordedChecksum"] == "1" * 64
+    StagingDownloadAuthorizer(reader).authorize(
+        connection,
+        job=SimpleNamespace(selection=snapshot.selection),
+        manifest=snapshot.manifest,
+    )
 
 
 def test_oldap_reader_rejects_unimplemented_staging_label_resolution():

@@ -151,6 +151,17 @@ class ExportSnapshot:
         }
 
 
+def _resource_iri(connection: Any, value: Any) -> str:
+    """Join compact OLDAP resource identities to absolute selection and manifest IRIs."""
+    text = str(value)
+    if text.startswith(("http://", "https://", "urn:")):
+        return text
+    try:
+        return canonical_iri(Context(name=connection.context_name), value)
+    except (KeyError, OldapErrorValue) as error:
+        raise ExportSnapshotError("Unresolved Staging resource identity.") from error
+
+
 def _read_staging_selection(
     factory: ResourceInstanceFactory, iri: Iri
 ) -> ResourceInstance:
@@ -257,27 +268,33 @@ class OldapStagingInventoryReader:
         ):
             raise ExportSnapshotError("Visible Staging inventory exceeds the v1 bound.")
 
-        folders = tuple(_folder_record(row) for row in folder_rows)
+        area_record = StagingAreaRecord(
+            _resource_iri(connection, area_iri), str(area_name)
+        )
+        folders = tuple(_folder_record(row, connection) for row in folder_rows)
         # Resolve each referenced identity only once, through the caller's reader.
         # Restrict to the visible connected selection before touching private metadata.
         selected, _ = _selected_folder_paths(
             kind,
-            selection_iri,
-            StagingAreaRecord(str(area_iri), str(area_name)),
+            _resource_iri(connection, selection_iri),
+            area_record,
             _unique_folders(folders),
         )
         references = {}
-        for row in folder_rows:
-            folder_iri = str(_first(row, "iri"))
-            if folder_iri in selected:
+        for row, folder in zip(folder_rows, folders, strict=True):
+            if folder.iri in selected:
                 for iri in _values(row, "shared:referencedMediaObject"):
-                    references.setdefault(str(iri), set()).add(folder_iri)
-        media = tuple(_media_record(row, profile.staging_media) for row in media_rows)
+                    references.setdefault(_resource_iri(connection, iri), set()).add(
+                        folder.iri
+                    )
+        media = tuple(
+            _media_record(row, profile.staging_media, connection) for row in media_rows
+        )
         media += self._references(connection, factory, references, profile)
         if len(media) > MAX_STAGING_MEDIA:
             raise ExportSnapshotError("Visible mixed inventory exceeds the v1 bound.")
         return AuthorizedStagingInventory(
-            area=StagingAreaRecord(str(area_iri), str(area_name)),
+            area=area_record,
             folders=folders,
             media=media,
         )
@@ -303,13 +320,7 @@ class OldapStagingInventoryReader:
         rows = {}
         for iri in references:
             try:
-                read = factory.read_data(
-                    Iri(
-                        Xsd_anyURI(
-                            canonical_iri(Context(name=connection.context_name), iri)
-                        )
-                    )
-                )
+                read = factory.read_data(Iri(Xsd_anyURI(iri)))
             except (OldapErrorNotFound, OldapErrorNoPermission):
                 continue
             model = factory.createObjectInstance(read.resource_class)
@@ -402,7 +413,7 @@ class StagingSnapshotProjector:
         return self.project_inventory(
             export_id=export_id,
             kind=kind,
-            selection_iri=selection_iri,
+            selection_iri=_resource_iri(connection, selection_iri),
             profile=profile,
             generated_at=generated_at,
             inventory=inventory,
@@ -633,7 +644,7 @@ class StagingDownloadAuthorizer:
             folders = _unique_folders(inventory.folders)
             selected, paths = _selected_folder_paths(
                 job.selection.kind,
-                job.selection.selection_iri,
+                _resource_iri(connection, job.selection.selection_iri),
                 inventory.area,
                 folders,
             )
@@ -857,21 +868,23 @@ def _reject_portable_path_collisions(entries: list[dict[str, Any]]) -> None:
         seen.add(key)
 
 
-def _folder_record(row: Mapping[Any, Any]) -> StagingFolderRecord:
+def _folder_record(row: Mapping[Any, Any], connection: Any) -> StagingFolderRecord:
     iri = _first(row, "iri")
     name = _first(row, "schema:name")
     if iri is None or name is None:
         raise ExportSnapshotError("Visible Staging folder is incomplete.")
     parent = _first(row, "shared:inStagingFolder")
     return StagingFolderRecord(
-        iri=str(iri),
+        iri=_resource_iri(connection, iri),
         name=str(name),
-        parent_iri=str(parent) if parent is not None else None,
+        parent_iri=_resource_iri(connection, parent) if parent is not None else None,
     )
 
 
 def _media_record(
-    row: Mapping[Any, Any], projections: tuple[ExportMetadataProjection, ...]
+    row: Mapping[Any, Any],
+    projections: tuple[ExportMetadataProjection, ...],
+    connection: Any,
 ) -> StagingMediaRecord:
     iri = _first(row, "iri")
     folder = _first(row, "shared:inStagingFolder")
@@ -881,8 +894,8 @@ def _media_record(
     if iri is None or folder is None or name is None or mime is None:
         raise ExportSnapshotError("Visible Staging media is incomplete.")
     return StagingMediaRecord(
-        iri=str(iri),
-        folder_iri=str(folder),
+        iri=_resource_iri(connection, iri),
+        folder_iri=_resource_iri(connection, folder),
         access_mode=mode,
         original_name=str(name),
         original_mime_type=str(mime),

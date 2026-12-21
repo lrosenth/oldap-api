@@ -1,3 +1,9 @@
+### Update 2026-12-21 00:21
+- Decisions: Reuse media, transform, publication and return routes for GLB. Keep ZIP ingest and image commands unchanged.
+- Implementation: Normalize staging resource IRIs to fix false folder 404s. Extend OpenAPI, workflow docs, regression tests and the disposable Jena probe. Piccolo passed 57 checks including setup and both byte-identical exports. 205 tests and 15 subtests passed. OpenAPI validated.
+- Open: Viewer integration is separate. No deployment.
+- Risks/Assumptions: Existing delivery grants expire on their configured TTL. Older compact-IRI snapshots may require regeneration.
+
 ### Update 2026-12-19 23:21
 - Decisions: Release API 1.2.21 for staging export error handling.
 - Implementation: Update package, runtime and OpenAPI versions. Retain oldaplib 1.2.16 and the previous image constraints.

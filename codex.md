@@ -1,5 +1,7 @@
 # OLDAP API Codex Context
 
+- Run the [isolated GLB lifecycle](doc/archive_publication.md#isolated-acceptance) with the Jena probe’s `--glb` option to exercise the API and sibling media server together.
+
 - Home runs API 1.2.16 with oldaplib 1.2.14 with page statistics enabled. Production uses API 1.2.16 and FasnachtsPage 0.1.69 with DB-IP Country Lite. See oldap-setup/docs/production-statistics-20261215.md for rollback.
 
 - Optional project-bound public page counters use independent daily SQLite aggregates. OLDAP_STATISTICS_CONFIG enables configured sites. See [page statistics](doc/page-statistics.md).

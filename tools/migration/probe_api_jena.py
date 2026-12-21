@@ -78,10 +78,11 @@ server.serve_forever()
             process.stdout.close()
 
 
-def run(java, jar, output, *, fasnacht_only=False, fasnacht_export=None, profile_parts=False, cache_only=False, archive_return_only=False, browser_preview=False, media_root=None, asset_service_root=None, fulltext_preview=False, java_heap_mb=512):
+def run(java, jar, output, *, fasnacht_only=False, fasnacht_export=None, profile_parts=False, cache_only=False, archive_return_only=False, glb=None, browser_preview=False, media_root=None, asset_service_root=None, fulltext_preview=False, java_heap_mb=512):
     """Run disposable API acceptance with an explicit server heap ceiling.
 
     Args:
+        glb: Optional local model for the isolated Fasnacht media lifecycle.
         java_heap_mb: Maximum heap in MiB for the owned Fuseki Java process.
             The default preserves earlier probes; conversion subprocesses and
             existing/shared services are unaffected. This sets Xmx, not Xms.
@@ -176,13 +177,14 @@ oldap:admin {
             port = int(process.stdout.readline())
             settings['OLDAP_JENA_URL'] = f'http://127.0.0.1:{port}/tx'
             with ExitStack() as stack:
-                if cache_only or archive_return_only or browser_preview:
+                use_redis = cache_only or archive_return_only or browser_preview or glb is not None
+                if use_redis:
                     from check_archive_writes import owned_writer_store
                     _, writer_url = stack.enter_context(owned_writer_store(output, name='cache-redis'))
                     settings['OLDAP_REDIS_URL'] = writer_url.replace('?db=1', '?db=0')
                     settings['OLDAP_STAGING_LOCK_REDIS_URL'] = writer_url
                 stack.enter_context(patch.dict(os.environ, settings, clear=True))
-                if not (cache_only or archive_return_only or browser_preview):
+                if not use_redis:
                     for method in ('__init__', 'get', 'set', 'delete'):
                         stack.enter_context(patch.object(CacheSingletonRedis, method, return_value=None))
                 from oldap_api import create_app
@@ -211,9 +213,12 @@ oldap:admin {
                     check_cache_reads(call, check, create_connection, output, base)
                     (output / 'results.json').write_text(json.dumps({'status': 'passed', 'checks': checks}, indent=2) + '\n')
                     return
-                if fasnacht_only:
+                if fasnacht_only or glb is not None:
                     from check_fasnacht_model import check_fasnacht_model
                     check_fasnacht_model(call, check, create_connection, base, password, output, real_export=fasnacht_export is not None)
+                    if glb is not None:
+                        from check_glb import check_glb
+                        check_glb(call, check, create_connection, base, password, output, glb)
                     if browser_preview:
                         from hold_browser_preview import hold_browser_preview
                         hold_browser_preview(call, create_connection, base, output, login['accessToken'], media_root=media_root, asset_service_root=asset_service_root, fulltext_preview=fulltext_preview)
@@ -360,7 +365,13 @@ if __name__ == '__main__':
     parser.add_argument('--media-root', type=Path, help='Copy one real image into owned SIPI for --browser-preview')
     parser.add_argument('--asset-service-root', type=Path, help='Media service repository for owned PDF/original browser acceptance')
     parser.add_argument('--fulltext-preview', action='store_true', help='Activate YAML fields and exercise real-export fulltext before browser preview')
+    parser.add_argument('--glb', type=Path, help='Exercise one prepared GLB on the isolated Fasnacht fixture')
     args = parser.parse_args()
+    if args.glb is not None:
+        if args.cache_only or args.archive_return_only or args.fasnacht_only or args.fasnacht_export or args.browser_preview:
+            parser.error('--glb requires a separate disposable fixture')
+        if args.glb.suffix.lower() != '.glb' or not args.glb.is_file() or args.glb.stat().st_size > 32 * 1024 * 1024:
+            parser.error('--glb requires a local GLB file up to 32 MiB')
     if args.fulltext_preview and not args.browser_preview:
         parser.error('--fulltext-preview requires --browser-preview')
     if args.asset_service_root and not args.media_root:
@@ -377,4 +388,4 @@ if __name__ == '__main__':
         parser.error('--profile-parts requires --fasnacht-export')
     if args.fasnacht_export and not args.fasnacht_only:
         parser.error('--fasnacht-export requires --fasnacht-only')
-    run(args.java, args.jar, args.output.resolve(), fasnacht_only=args.fasnacht_only, fasnacht_export=args.fasnacht_export, profile_parts=args.profile_parts, cache_only=args.cache_only, archive_return_only=args.archive_return_only, browser_preview=args.browser_preview, media_root=args.media_root, asset_service_root=args.asset_service_root, fulltext_preview=args.fulltext_preview, java_heap_mb=args.java_heap_mb)
+    run(args.java, args.jar, args.output.resolve(), fasnacht_only=args.fasnacht_only, fasnacht_export=args.fasnacht_export, profile_parts=args.profile_parts, cache_only=args.cache_only, archive_return_only=args.archive_return_only, glb=args.glb, browser_preview=args.browser_preview, media_root=args.media_root, asset_service_root=args.asset_service_root, fulltext_preview=args.fulltext_preview, java_heap_mb=args.java_heap_mb)

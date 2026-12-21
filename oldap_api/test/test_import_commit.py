@@ -26,7 +26,7 @@ from oldap_api.imports.repository import (
     InMemoryImportJobRepository,
     _admin_create_query,
 )
-from oldap_api.imports.service import ImportJobService
+from oldap_api.imports.service import ImportJobService, ImportValidationError
 
 IMPORT_ID = "11111111-1111-4111-8111-111111111111"
 CLAIM_ID = "22222222-2222-4222-8222-222222222222"
@@ -164,6 +164,36 @@ def test_commit_accepts_closed_heif_image_mime_types(mime_type: str) -> None:
     assert commit.media[0].original_mime_type == mime_type
     assert commit.media[0].protocol == "iiif"
     assert commit.media[0].derivative_name == "master.tif"
+
+
+@pytest.mark.parametrize(
+    ("mime_type", "reason"),
+    [
+        ("model/gltf-binary", "MIME type is unsupported"),
+        ("image/jpeg", "delivery facts differ"),
+    ],
+)
+def test_zip_commit_rejects_single_upload_model_mapping(
+    mime_type: str, reason: str
+) -> None:
+    """Neither the GLB mapping nor a substituted image MIME may finish a ZIP job."""
+    repository = InMemoryImportJobRepository()
+    job = _job()
+    repository.create(job, quota_limit_bytes=3_000_000_000)
+    payload = _payload()
+    payload["media"][0].update(
+        relativePath="Fotos/Piccolo.glb",
+        originalName="Piccolo.glb",
+        originalMimeType=mime_type,
+        dctermsType="dcmitype:Dataset",
+        protocol="http",
+        derivativeName="web.glb",
+        storagePath="fasnacht/model3d",
+    )
+
+    with pytest.raises(ImportValidationError, match=reason):
+        _service(repository).commit_import(IMPORT_ID, payload)
+    assert repository.get(IMPORT_ID) == job
 
 
 @pytest.mark.parametrize("reserved_name", ["top", "Mobile", "trash"])
