@@ -1,3 +1,15 @@
+### Update 2026-12-21 23:02
+- Decisions: Extend the disposable model probe. Existing search and lookup projections handle SPZ without API or schema changes.
+- Implementation: Added synthetic and local SPZ paths for direct and staged publication, original exports, private previews, Caddy, independent withdrawal and guarded deletion. Piccolo C and synthetic SPZ each passed 138 checks. GLB passed 57 checks and media lookup passed 15 tests.
+- Open: Frontend integration follows separately.
+- Risks/Assumptions: Local Fasnacht YAML with disposable Jena, Redis and six-second media grants. No live service changes.
+
+### Update 2026-12-21 22:36
+- Decisions: Exercise the proposed project-specific SPZ type through existing generic media routes.
+- Implementation: Tested GLB and SPZ lookup by IRI and asset ID, including derivative claims. Verified summary projection alongside generic binary and CSV datasets. All 15 isolated media lookup tests passed.
+- Open: Live SPZ delivery is outside this contract test.
+- Risks/Assumptions: Mocked RDF rows verify serialization only. No deployment or data changes.
+
 ### Update 2026-12-21 00:21
 - Decisions: Reuse media, transform, publication and return routes for GLB. Keep ZIP ingest and image commands unchanged.
 - Implementation: Normalize staging resource IRIs to fix false folder 404s. Extend OpenAPI, workflow docs, regression tests and the disposable Jena probe. Piccolo passed 57 checks including setup and both byte-identical exports. 205 tests and 15 subtests passed. OpenAPI validated.

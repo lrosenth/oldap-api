@@ -62,7 +62,13 @@ def test_media_lookup_status(monkeypatch, endpoint, lookup, error, result, expec
 
 
 @pytest.mark.parametrize("by_id", [True, False], ids=["asset-id", "media-iri"])
-def test_glb_lookup_preserves_dataset_and_http_identity(monkeypatch, by_id):
+@pytest.mark.parametrize(
+    "mime, extension",
+    [("model/gltf-binary", "glb"), ("model/x.oldap.spz", "spz")],
+)
+def test_model_lookup_preserves_dataset_and_http_identity(
+    monkeypatch, by_id, mime, extension
+):
     """Run both OLDAP lookup serializers over the same authorized RDF rows."""
 
     app = Flask(__name__)
@@ -70,7 +76,7 @@ def test_glb_lookup_preserves_dataset_and_http_identity(monkeypatch, by_id):
     name = "media_object_by_id" if by_id else "media_object_by_iri"
     app.view_functions["instance." + name] = getattr(views, name).__wrapped__
     con = SimpleNamespace(
-        context_name="GLB_LOOKUP",
+        context_name="MODEL_LOOKUP",
         _resource_permissions_rdf12=True,
         userIri=Iri("oldap:Viewer"),
         userid="viewer",
@@ -88,12 +94,12 @@ def test_glb_lookup_preserves_dataset_and_http_identity(monkeypatch, by_id):
 
     fields = {
         "assetId": "model-1",
-        "originalName": "Flöte.glb",
-        "originalMimeType": "model/gltf-binary",
+        "originalName": f"Flöte.{extension}",
+        "originalMimeType": mime,
         "mediaAccessMode": "local",
         "protocol": "http",
-        "path": "museum/model3d",
-        "derivativeName": "web.glb",
+        "path": "museum/model3d/collection",
+        "derivativeName": f"web.{extension}",
         "checksum": "a" * 64,
     }
 
@@ -145,14 +151,19 @@ def test_glb_lookup_preserves_dataset_and_http_identity(monkeypatch, by_id):
 
 
 def test_http_model_summary_projects_discriminators_without_iiif_token(monkeypatch):
-    """Readers can distinguish GLB from other datasets before opening an asset."""
+    """Readers can distinguish GLB, SPZ and unrelated datasets before opening an asset."""
 
-    context = Context(name="GLB_SUMMARY")
+    context = Context(name="MODEL_SUMMARY")
     context["museum"] = NamespaceIRI("https://museum.example/ns/")
-    con = SimpleNamespace(context_name="GLB_SUMMARY", issue_media_token=Mock())
+    con = SimpleNamespace(context_name="MODEL_SUMMARY", issue_media_token=Mock())
     monkeypatch.setattr(views, "authenticated_connection", lambda: con)
     kind = Xsd_QName("museum:ArchiveMediaObject")
-    mime_types = ["model/gltf-binary", "text/csv"]
+    mime_types = [
+        "model/gltf-binary",
+        "model/x.oldap.spz",
+        "application/octet-stream",
+        "text/csv",
+    ]
     factory = Mock()
     factory.read_summaries.return_value = {
         Iri(f"museum:Item{n}"): objectfactory.ResourceReadResult(
@@ -172,7 +183,7 @@ def test_http_model_summary_projects_discriminators_without_iiif_token(monkeypat
     }
     monkeypatch.setattr(views, "ResourceInstanceFactory", Mock(return_value=factory))
     request = {
-        "iris": ["museum:Item0", "museum:Item1"],
+        "iris": [f"museum:Item{n}" for n in range(len(mime_types))],
         "includeProperties": ["dcterms:type", "shared:originalMimeType"],
         "includeMediaDelivery": True,
     }

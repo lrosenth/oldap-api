@@ -1,4 +1,4 @@
-"""GLB acceptance on the Fasnacht probe's disposable API, Jena and Redis."""
+"""GLB and SPZ acceptance on the Fasnacht probe's disposable API, Jena and Redis."""
 
 from contextlib import contextmanager, ExitStack
 import hashlib
@@ -33,7 +33,7 @@ def _port():
 
 
 @contextmanager
-def media_services(base, output):
+def media_services(base, output, *, splats=False):
     """Run the sibling mediahelper and Caddy on loopback with private storage."""
     helper, proxy = _port(), _port()
     origin = f"http://127.0.0.1:{proxy}"
@@ -76,6 +76,8 @@ def media_services(base, output):
             )
         }
         env.update(
+            SPZ_UPLOADS_ENABLED="true" if splats else "false",
+            CORS_ORIGINS="https://archive.example",
             OLDAP_API_URL=base,
             MEDIA_BASE_URL=origin + "/",
             HOME=str(output),
@@ -209,7 +211,7 @@ def provision(call, con):
     return editor, public
 
 
-def export_model(call, check, editor, origin, runtime, kind, selection, source):
+def export_model(call, check, editor, origin, runtime, kind, selection, source, suffix):
     """Freeze a real API snapshot, execute one worker claim and download its ZIP."""
     body = dict(projectShortName="fasnacht", kind=kind, selectionIri=selection)
     estimate = call("POST", "/exports/estimate", body, headers=editor).json()
@@ -240,18 +242,27 @@ if not worker.run_once():
     response = requests.get(url, allow_redirects=False, timeout=15)
     check(kind + " download authorized", response.status_code == 200)
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
-        models = [name for name in archive.namelist() if name.lower().endswith(".glb")]
+        models = [name for name in archive.namelist() if name.lower().endswith(suffix)]
         check(
             kind + " original bytes",
             len(models) == 1 and archive.read(models[0]) == source,
         )
 
 
-def check_glb(call, check, create_connection, base, password, output, glb):
+def check_model(call, check, create_connection, base, password, output, glb, spz):
     """Exercise the complete authorized lifecycle without contacting live services."""
-    source = glb.read_bytes()
+    splats = spz is not None
+    if splats:
+        from check_spz import captures, check_delivery, direct_upload, dispose
+
+        model, second = captures(spz, output)
+    else:
+        model = glb
+    suffix = model.suffix.lower()
+    mime = "model/x.oldap.spz" if splats else "model/gltf-binary"
+    source = model.read_bytes()
     digest = hashlib.sha256(source).hexdigest()
-    with media_services(base, output) as (origin, runtime):
+    with media_services(base, output, splats=splats) as (origin, runtime):
         editor, public = provision(
             call, create_connection(userId="actor", credentials=password)
         )
@@ -263,10 +274,10 @@ def check_glb(call, check, create_connection, base, password, output, glb):
             data={
                 "projectId": "fasnacht",
                 "resourceClass": "shared:StagingMediaObject",
-                "targetFormat": "GLB",
+                "targetFormat": suffix[1:].upper(),
                 **TARGET,
             },
-            files={"file": (glb.name, source, "model/gltf-binary")},
+            files={"file": (model.name, source, mime)},
             timeout=40,
             allow_redirects=False,
         )
@@ -280,11 +291,11 @@ def check_glb(call, check, create_connection, base, password, output, glb):
         by_iri = "/data/mediaobject/iri/" + quote(iri, safe="")
         expected = {
             "dcterms:type": "dcmitype:Dataset",
-            "shared:originalMimeType": "model/gltf-binary",
+            "shared:originalMimeType": mime,
             "shared:assetId": asset,
             "shared:checksum": digest,
-            "shared:derivativeName": "web.glb",
-            "shared:originalName": glb.name,
+            "shared:derivativeName": "web" + suffix,
+            "shared:originalName": model.name,
             "shared:protocol": "http",
             "shared:path": info["storedPath"],
         }
@@ -300,6 +311,12 @@ def check_glb(call, check, create_connection, base, password, output, glb):
                 record["rdf:type"] == [kind]
                 and all(record[k] == [v] for k, v in expected.items()),
             )
+            if splats and staged:
+                check(
+                    label + " private workspace grants",
+                    record.get("oldap:attachedToRole")
+                    == {"fasnacht:ModelOwner": "DATA_DELETE"},
+                )
             unit = call(
                 "GET", "/data/fasnacht/fasnacht:ModelUnit", headers=editor
             ).json()
@@ -342,9 +359,12 @@ def check_glb(call, check, create_connection, base, password, output, glb):
                         else len(rows) == 1
                         and rows[0]["iri"] == iri
                         and rows[0]["dcterms:type"] == ["dcmitype:Dataset"]
-                        and rows[0]["shared:originalMimeType"] == ["model/gltf-binary"]
+                        and rows[0]["shared:originalMimeType"] == [mime]
                     ),
                 )
+            if splats:
+                check_delivery(check, label, url, source, model.name, visible)
+                return
             response = requests.get(url, timeout=10)
             check(
                 label + " anonymous delivery",
@@ -353,20 +373,41 @@ def check_glb(call, check, create_connection, base, password, output, glb):
 
         verify("Staged", True, False)
         token = call("GET", by_iri, headers=editor).json()["token"]
+        if splats:
+            for size in (128, 256):
+                name = f"thumb{size}.jpg"
+                poster = requests.get(
+                    url, params={"token": token, "derivative": name}, timeout=10
+                )
+                check(
+                    f"Editor receives private {size}px poster",
+                    info[f"thumb{size}Name"] == name
+                    and poster.status_code == 200
+                    and poster.headers.get("Content-Type") == "image/jpeg"
+                    and poster.content.startswith(b"\xff\xd8"),
+                )
         check(
             "Editor receives private original",
             requests.get(url + "/original", params={"token": token}, timeout=10).content
             == source,
         )
         export_model(
-            call, check, editor, origin, runtime, "STAGING_FOLDER", FOLDER, source
+            call,
+            check,
+            editor,
+            origin,
+            runtime,
+            "STAGING_FOLDER",
+            FOLDER,
+            source,
+            suffix,
         )
         transform = {
             "targetClass": "fasnacht:ArchiveMediaObject",
             "expectedSourceClass": "shared:StagingMediaObject",
             "preserveClass": "shared:MediaObject",
             "properties": {
-                "schema:name": ["Isolated GLB test@en"],
+                "schema:name": ["Isolated model test@en"],
                 "fasnacht:publicationStatus": NS + "PublicationStatus#InProgress",
                 "dcterms:rights": NS + "CreativeCommons#OtherRightsStatement",
                 "fasnacht:contributingAgent": "fasnacht:ModelProvider",
@@ -380,7 +421,9 @@ def check_glb(call, check, create_connection, base, password, output, glb):
         call("POST", detail + "/transform", transform, headers=public, status=404)
         call("POST", detail + "/transform", transform, headers=editor)
         verify("Draft", False, False)
-        export_model(call, check, editor, origin, runtime, "ARCHIVE_UNIT", UNIT, source)
+        export_model(
+            call, check, editor, origin, runtime, "ARCHIVE_UNIT", UNIT, source, suffix
+        )
         publish = {"resourceIri": iri, "permission": "DATA_VIEW"}
         route = "/archive/fasnacht/publication/"
         review = call("POST", route + "preview", publish, headers=editor).json()
@@ -391,6 +434,10 @@ def check_glb(call, check, create_connection, base, password, output, glb):
             headers={**editor, "Idempotency-Key": str(uuid4())},
         )
         verify("Published", False, True)
+        if splats:
+            sibling = direct_upload(
+                call, check, editor, origin, second, info, transform
+            )
         route = "/archive/fasnacht/return-to-staging/"
         state = call(
             "POST", route + "preview", {"mediaIri": iri}, headers=editor
@@ -420,8 +467,30 @@ def check_glb(call, check, create_connection, base, password, output, glb):
             requests.get(url, params={"token": token}, timeout=10).content == source,
         )
         verify("Returned", True, False)
+        if splats:
+            check_delivery(
+                check,
+                "Independent direct record",
+                origin + "/asset/" + sibling["assetId"],
+                second.read_bytes(),
+                second.name,
+                True,
+            )
         time.sleep(max(0, issued + 7 - time.monotonic()))
         check(
             "Expired grant denied",
             requests.get(url, params={"token": token}, timeout=10).status_code == 403,
         )
+        if splats:
+            dispose(
+                call,
+                check,
+                editor,
+                public,
+                origin,
+                output,
+                info,
+                sibling,
+                second,
+                FOLDER,
+            )
