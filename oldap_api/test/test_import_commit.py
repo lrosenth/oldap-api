@@ -8,12 +8,12 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4, uuid5
 
 import pytest
-from rdflib import Literal, URIRef
+from rdflib import Dataset, Literal, URIRef
 from rdflib.namespace import XSD
 
 from oldap_api.imports.authorization import AuthorizedTarget
 from oldap_api.imports.capabilities import UploadCapabilityIssuer
-from oldap_api.imports.commit import validate_import_commit
+from oldap_api.imports.commit import ImportCommitConflict, validate_import_commit
 from oldap_api.imports.domain import (
     ImportClaimConflict,
     ImportJob,
@@ -240,6 +240,7 @@ class CommitConnection:
         self.started = self.committed = self.aborted = 0
         self.updates: list[str] = []
         self.transaction_queries: list[str] = []
+        self.literal_check = {"boolean": False}
 
     def transaction_start(self):
         self.started += 1
@@ -279,6 +280,9 @@ class CommitConnection:
             return {"boolean": True}
         if "SELECT ?kind ?name" in query:
             return {"results": {"bindings": []}}
+        if "VALUES (?field ?expected)" in query:
+            assert len(self.updates) == 1
+            return self.literal_check
         if "shared:assetId" in query:
             return {"boolean": False}
         raise AssertionError(query)
@@ -293,9 +297,9 @@ class CommitConnection:
         self.aborted += 1
 
 
-def test_graphdb_resources_and_imported_job_share_one_transaction() -> None:
-    job = _job()
-    commit = validate_import_commit(IMPORT_ID, _payload(), "fasnacht")
+def _commit_resources(connection: CommitConnection, payload: dict) -> None:
+    job = connection.job
+    commit = validate_import_commit(IMPORT_ID, payload, "fasnacht")
     updated = replace(
         job,
         state=ImportState.IMPORTED,
@@ -304,8 +308,6 @@ def test_graphdb_resources_and_imported_job_share_one_transaction() -> None:
         active_claim_id=None,
         active_claim_task=None,
     )
-    connection = CommitConnection(job)
-
     GraphDbImportJobRepository(
         connection,
         data_graph_resolver=lambda _connection, _short_name: URIRef(
@@ -314,6 +316,11 @@ def test_graphdb_resources_and_imported_job_share_one_transaction() -> None:
         media_ingest_base_url="https://media.example.org",
     ).commit_import(job, updated, commit)
 
+
+def test_graphdb_resources_and_imported_job_share_one_transaction() -> None:
+    connection = CommitConnection(_job())
+    _commit_resources(connection, _payload())
+
     assert connection.started == connection.committed == 1
     assert connection.aborted == 0
     assert len(connection.updates) == 2
@@ -321,7 +328,8 @@ def test_graphdb_resources_and_imported_job_share_one_transaction() -> None:
     assert "shared:StagingFolder" in resource_insert
     assert "shared:StagingMediaObject" in resource_insert
     assert "shared:checksum" in resource_insert
-    assert 'shared:serverUrl "https://media.example.org/iiif/3/"' in resource_insert
+    url = Literal("https://media.example.org/iiif/3/", datatype=XSD.anyURI)
+    assert f"shared:serverUrl {url.n3()}" in resource_insert
     assert "shared:StagingStatusNew" in resource_insert
     assert "oldap:attachedToRole" in resource_insert
     assert "XMLSchema#dateTimeStamp" in resource_insert
@@ -342,3 +350,57 @@ def test_commit_admin_check_uses_the_stored_project_short_name_datatype() -> Non
     query = _admin_create_query(_job())
 
     assert Literal("fasnacht", datatype=XSD.NCName).n3() in query
+
+
+@pytest.mark.parametrize("answer", [{"boolean": True}, {}, {"boolean": "false"}])
+def test_invalid_or_inconclusive_literal_check_aborts_before_job_update(answer) -> None:
+    connection = CommitConnection(_job())
+    connection.literal_check = answer
+    with pytest.raises(ImportCommitConflict, match="incorrectly typed"):
+        _commit_resources(connection, _payload())
+    assert connection.started == connection.aborted == 1
+    assert connection.committed == 0
+    assert len(connection.updates) == 1
+
+
+@pytest.mark.parametrize("root_pdf", [False, True])
+def test_staging_ask_checks_new_literals_only(root_pdf: bool) -> None:
+    """Execute the actual INSERT and ASK locally, omitting RDF-star permissions."""
+    payload = _payload()
+    if root_pdf:
+        payload["folders"] = []
+        payload["media"][0].update(
+            relativePath="report.pdf",
+            parentRelativePath="",
+            originalName="report.pdf",
+            originalMimeType="application/pdf",
+            dctermsType="dcmitype:Text",
+            protocol="http",
+            derivativeName="document.pdf",
+            storagePath="fasnacht/document",
+        )
+    connection = CommitConnection(_job())
+    _commit_resources(connection, payload)
+    dataset = Dataset()
+    insert = connection.updates[0]
+    lines = (line for line in insert.splitlines() if not line.startswith("<<"))
+    dataset.update("\n".join(lines))
+    graph = dataset.graph(URIRef("https://fasnacht.digital/data"))
+    field = URIRef("http://oldap.org/shared#serverUrl")
+    subject, url = next(graph.subject_objects(field))
+    base = "https://media.example.org/"
+    assert url == Literal(base if root_pdf else base + "iiif/3/", datatype=XSD.anyURI)
+    # RDFLib cannot evaluate empty VALUES or reliably handle missing
+    # OPTIONAL bindings. These cases require a Jena integration test.
+    if root_pdf:
+        return
+    query = connection.transaction_queries[-1]
+    graph.add((URIRef("urn:legacy"), field, Literal(base)))
+    assert dataset.query(query).askAnswer is False
+    graph.add((subject, field, Literal(str(url))))
+    assert dataset.query(query).askAnswer is True
+    graph.set((subject, field, URIRef(str(url))))
+    assert dataset.query(query).askAnswer is True
+    graph.set((subject, field, url))
+    graph.add((subject, URIRef("http://oldap.org/base#creationDate"), Literal("bad")))
+    assert dataset.query(query).askAnswer is True

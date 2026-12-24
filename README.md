@@ -45,6 +45,11 @@ The upload JWT secret is accepted only for short-lived direct SIP-upload
 capabilities and must differ from access, refresh, media, and password-reset
 keys.
 
+ZIP imports store `shared:serverUrl` as an `xsd:anyURI` literal for both IIIF
+and HTTP assets. Before marking a job imported, the API checks the required
+literal datatypes on the new folders and media in the same transaction.
+Missing or mistyped fields abort the entire commit.
+
 Import reports are retrieved from `OLDAP_MEDIA_INTERNAL_URL` with
 `OLDAP_IMPORT_RECORDS_JWT_SECRET`; the internal URL defaults to the public
 `OLDAP_MEDIA_INGEST_URL` when no separate server-to-server route is required.

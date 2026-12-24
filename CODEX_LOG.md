@@ -1,3 +1,9 @@
+### Update 2026-12-24 01:02
+- Decisions: Check bulk staging writes in the import transaction because raw SPARQL bypasses oldaplib datatype conversion.
+- Implementation: Serialize IIIF and HTTP server URLs as xsd:anyURI. Abort before IMPORTED on missing or mistyped required literals or an inconclusive ASK. All 68 isolated import tests passed with the test service key.
+- Open: Verify the deployed API and normalize legacy values on Home only.
+- Risks/Assumptions: The explicit datatype list follows the bulk INSERT. Keep both aligned when adding fields. Empty folder sets and missing bindings were also verified on disposable Jena.
+
 ### Update 2026-12-22 00:03
 - Decisions: Expose the additive oldaplib publication link command without relaxing generic edits or withdrawing assets.
 - Implementation: Added authenticated preview/apply, OpenAPI schemas, docs and tests. OpenAPI validation, 47 unit tests, 22 subtests and 152 disposable synthetic SPZ checks passed, including cached public reads and idempotent replay.

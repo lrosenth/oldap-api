@@ -411,6 +411,13 @@ LIMIT 1
                     self._media_base_url,
                 )
             )
+            invalid = self._connection.transaction_query(
+                _invalid_staging_literals_query(commit, data_graph_iri)
+            )
+            if invalid.get("boolean") is not False:
+                raise ImportCommitConflict(
+                    "Imported staging resources have missing or incorrectly typed literals."
+                )
             self._connection.transaction_update(self._replace(persisted, updated))
             self._connection.transaction_commit()
         except Exception:
@@ -809,6 +816,52 @@ ASK {{ GRAPH {data_graph} {{
 """
 
 
+def _invalid_staging_literals_query(
+    commit: ImportCommit, data_graph_iri: URIRef
+) -> str:
+    """Check required literals on the new resources before marking the job imported.
+
+    The bulk INSERT bypasses oldaplib property conversion. Check the actual
+    stored RDF in one request, including missing terms and conflicting extras.
+    Use the commit IRIs so unrelated legacy resources cannot block a new job.
+    """
+    folders = " ".join(URIRef(item.resource_iri).n3() for item in commit.folders)
+    media = " ".join(URIRef(item.resource_iri).n3() for item in commit.media)
+    audit = """
+      (oldap:creationDate xsd:dateTimeStamp)
+      (oldap:lastModificationDate xsd:dateTimeStamp)
+    """
+    return f"""
+PREFIX oldap: <http://oldap.org/base#>
+PREFIX shared: <http://oldap.org/shared#>
+PREFIX schema: <https://schema.org/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+ASK {{ GRAPH {data_graph_iri.n3()} {{
+  {{
+    VALUES ?resource {{ {folders} }}
+    VALUES (?field ?expected) {{ {audit}
+      (schema:name xsd:string)
+    }}
+  }} UNION {{
+    VALUES ?resource {{ {media} }}
+    VALUES (?field ?expected) {{ {audit}
+      (shared:mediaAccessMode xsd:string)
+      (shared:originalName xsd:string)
+      (shared:originalMimeType xsd:string)
+      (shared:checksum xsd:string)
+      (shared:assetId xsd:string)
+      (shared:protocol xsd:string)
+      (shared:serverUrl xsd:anyURI)
+      (shared:derivativeName xsd:string)
+      (shared:path xsd:string)
+    }}
+  }}
+  OPTIONAL {{ ?resource ?field ?stored }}
+  FILTER(!BOUND(?stored) || !isLiteral(?stored) || DATATYPE(?stored) != ?expected)
+}} }}
+"""
+
+
 def _staging_insert(
     job: ImportJob,
     updated: ImportJob,
@@ -868,7 +921,7 @@ def _staging_insert(
             f"shared:checksum {Literal(item.checksum_sha256).n3()} ; "
             f"shared:assetId {Literal(item.asset_id).n3()} ; "
             f"shared:protocol {Literal(item.protocol).n3()} ; "
-            f"shared:serverUrl {Literal(server_url).n3()} ; "
+            f"shared:serverUrl {Literal(server_url, datatype=XSD.anyURI).n3()} ; "
             f"shared:derivativeName {Literal(item.derivative_name).n3()} ; "
             f"shared:path {Literal(item.storage_path).n3()} ; "
             f"shared:inStagingArea {area} ; shared:inStagingFolder {parent} ; "
