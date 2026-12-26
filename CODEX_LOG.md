@@ -1,3 +1,9 @@
+### Update 2026-12-26 22:43
+- Decisions: Require oldaplib 1.2.17 for numeric range validation in API 1.2.22.
+- Implementation: Updated package, runtime and OpenAPI versions. Refreshed only oldaplib in the lock file. Verified 28 isolated API tests with the published wheel and validated OpenAPI.
+- Open: Build and deploy the service separately.
+- Risks/Assumptions: Existing models require no changes. The managed local environment was not replaced.
+
 ### Update 2026-12-24 01:02
 - Decisions: Check bulk staging writes in the import transaction because raw SPARQL bypasses oldaplib datatype conversion.
 - Implementation: Serialize IIIF and HTTP server URLs as xsd:anyURI. Abort before IMPORTED on missing or mistyped required literals or an inconclusive ASK. All 68 isolated import tests passed with the test service key.
